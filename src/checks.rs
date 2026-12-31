@@ -17,6 +17,7 @@ use crate::render::Rect;
 use crate::render::diagram::segment_intersects_rect;
 use crate::style::{Aspect, CanvasGround, Polarity, ResolvedStyle, ZeroBaseline};
 use crate::text::FontSet;
+use cgs::noun::cdsq_answer as ans;
 
 /// Minimum legible text size in CSS px at narrowest viewing width (`cdsg/guide.md`: 9 px at 360 px).
 pub const MIN_PHONE_TEXT_PX: f64 = 9.0;
@@ -47,14 +48,6 @@ pub const CHECKS: [(&str, ReasonCode); 24] = [
     ("g.tone_exclamation_marks", ReasonCode::OffStyle),
     ("g.tone_emoji", ReasonCode::OffStyle),
 ];
-
-fn ans(category: &str, field: &str, measure: &str) -> CdsqAnswer {
-    CdsqAnswer {
-        category: category.to_owned(),
-        field: field.to_owned(),
-        measure: Some(measure.to_owned()),
-    }
-}
 
 /// `cdsq` description checks directly answered by each declared `cgsg` check.
 pub fn cdsq_answers(id: &str) -> Vec<CdsqAnswer> {
@@ -276,7 +269,7 @@ fn check_format(made: &Made, make: &Asked<'_>) -> Finding {
             }
         },
     }
-    faults_to_finding(faults)
+    Finding::from_faults(faults)
 }
 
 fn collect_drawn_boxes(node: &Node, out: &mut Vec<(String, Rect)>) {
@@ -399,7 +392,7 @@ fn check_canvas_bounds(made: &Made, make: &Asked<'_>) -> Finding {
             );
         }
     }
-    faults_to_finding(faults)
+    Finding::from_faults(faults)
 }
 
 #[derive(Clone, Debug)]
@@ -542,7 +535,7 @@ fn check_text_fit(made: &Made, make: &Asked<'_>) -> Finding {
         }
     }
 
-    faults_to_finding(faults)
+    Finding::from_faults(faults)
 }
 
 fn check_phone_text(made: &Made, make: &Asked<'_>) -> Finding {
@@ -608,7 +601,7 @@ fn check_phone_text(made: &Made, make: &Asked<'_>) -> Finding {
             faults.push(Fault::new(note, fix).with_place(t.group_id.clone()));
         }
     }
-    faults_to_finding(faults)
+    Finding::from_faults(faults)
 }
 
 fn demultiply(px: PremultipliedColorU8) -> Rgba {
@@ -936,7 +929,7 @@ fn check_cvd_separation(made: &Made, make: &Asked<'_>) -> Finding {
             }
         }
     }
-    faults_to_finding(faults)
+    Finding::from_faults(faults)
 }
 
 fn parse_svg_pattern_swatches(doc: Option<&Document<'_>>) -> BTreeMap<String, Rgba> {
@@ -1677,7 +1670,7 @@ fn check_diagram_layout(made: &Made, make: &Asked<'_>) -> Finding {
         }
     }
 
-    faults_to_finding(faults)
+    Finding::from_faults(faults)
 }
 
 fn has_entry_field(make: &Asked<'_>, cat: &str, field: &str) -> bool {
@@ -2114,14 +2107,6 @@ fn verify_svg_attr_field(field: &str, doc: &Document<'_>, make: &Asked<'_>) -> F
             }
         }
         _ => Finding::unproven("not measured"),
-    }
-}
-
-fn faults_to_finding(faults: Vec<Fault>) -> Finding {
-    if faults.is_empty() {
-        Finding::Pass
-    } else {
-        Finding::Faults(faults)
     }
 }
 

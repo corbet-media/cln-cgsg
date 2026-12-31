@@ -1,21 +1,20 @@
 //! The `cgsg` implementation of `cgs::kit::Generator`.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use cgs::descriptions::{EntryView, Uses};
 use cgs::kit::{Check, Generator, Made, MadeOutput, Make};
 use cgs::noun::{
-    By, CheckDecl, Declaration, Determinism, KindDecl, MarkDecl, MarkKind, Pixels, Rights, Styles,
+    By, CheckDecl, Declaration, Determinism, KindDecl, MarkDecl, MarkKind, Pixels, Styles,
 };
+use cgs::process::TempDir;
 use cgs::tools::ToolCatalog;
 use cgs::{CONTRACT, Refusal, Result};
 use cgs_design::LeftOut;
 
 use crate::brief::{
-    self, BriefRights, CardBrief, ChartBrief, DiagramBrief, IconBrief, KIND_CARD, KIND_CHART,
-    KIND_DIAGRAM, KIND_ICON, KIND_MARKUP, MarkupBrief,
+    self, CardBrief, ChartBrief, DiagramBrief, IconBrief, KIND_CARD, KIND_CHART, KIND_DIAGRAM,
+    KIND_ICON, KIND_MARKUP, MarkupBrief,
 };
 use crate::checks;
 use crate::render::{PlanInput, PlanResult, RenderPlan};
@@ -56,42 +55,6 @@ const GIVES_WAY: &[&str] = &[
     "look.pattern",
     "look.elevation",
 ];
-
-struct TempWorkDir(PathBuf);
-
-impl TempWorkDir {
-    fn new(label: &str) -> Result<Self> {
-        #[cfg(unix)]
-        use std::os::unix::fs::DirBuilderExt as _;
-
-        static NEXT: AtomicU64 = AtomicU64::new(0);
-        let base = std::env::temp_dir();
-        loop {
-            let id = NEXT.fetch_add(1, Ordering::Relaxed);
-            let path = base.join(format!("cgsg-{label}-{}-{id}", std::process::id()));
-            let mut builder = std::fs::DirBuilder::new();
-            #[cfg(unix)]
-            builder.mode(0o700);
-            match builder.create(&path) {
-                Ok(()) => return Ok(Self(path)),
-                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-                Err(e) => {
-                    return Err(Refusal::unavailable(format!("{}: {e}", path.display())));
-                }
-            }
-        }
-    }
-
-    fn path(&self) -> &Path {
-        &self.0
-    }
-}
-
-impl Drop for TempWorkDir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
 
 /// Code-made exact graphics generator.
 pub struct Graphics;
@@ -401,7 +364,7 @@ impl Graphics {
             }
         };
 
-        let work_dir = TempWorkDir::new("tool")?;
+        let work_dir = TempDir::new("tool")?;
         let mut plan_inputs = Vec::new();
         if !make.inputs.is_empty() {
             let inputs_dir = work_dir.path().join("inputs");
@@ -525,7 +488,7 @@ impl Graphics {
             alt: BTreeMap::from([(alt_lang, default_alt)]),
             captions: Vec::new(),
             language: made_language,
-            rights: to_cgs_rights(rights),
+            rights: rights.to_cgs_rights(),
             people: Vec::new(),
             settings,
             prompt: None,
@@ -551,15 +514,5 @@ impl Graphics {
         }
 
         Ok(made)
-    }
-}
-
-fn to_cgs_rights(r: BriefRights) -> Rights {
-    Rights {
-        holder: r.holder,
-        license: r.license,
-        territories: r.territories,
-        audience: r.audience,
-        third_party: Vec::new(),
     }
 }

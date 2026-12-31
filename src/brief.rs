@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 
+pub use cgs::rights::OwnRights as BriefRights;
 use cgs::{Refusal, Result};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -12,41 +13,6 @@ pub const KIND_DIAGRAM: &str = "graphic.diagram";
 pub const KIND_ICON: &str = "graphic.icon";
 pub const KIND_CARD: &str = "graphic.card";
 pub const KIND_MARKUP: &str = "graphic.markup";
-
-/// Rights carried into `CreationInfo.rights`, stated explicitly by whoever orders.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct BriefRights {
-    #[schemars(length(min = 1), regex(pattern = r"\S"))]
-    pub holder: String,
-    /// An SPDX licence expression.
-    #[schemars(length(min = 1), regex(pattern = r"\S"))]
-    pub license: String,
-    /// ISO 3166-1 alpha-2 codes, or `001` for the world.
-    #[schemars(length(min = 1))]
-    pub territories: Vec<String>,
-    #[schemars(length(min = 1), regex(pattern = r"\S"))]
-    pub audience: String,
-}
-
-impl BriefRights {
-    fn collect_faults(&self, faults: &mut Vec<String>) {
-        if self.holder.trim().is_empty() {
-            faults.push("rights.holder: must not be blank (state the rights holder)".to_owned());
-        }
-        if self.license.trim().is_empty() {
-            faults.push("rights.license: must not be blank (state an SPDX licence)".to_owned());
-        }
-        if self.audience.trim().is_empty() {
-            faults.push("rights.audience: must not be blank (state intended audience)".to_owned());
-        }
-        if self.territories.is_empty() || self.territories.iter().any(|t| t.trim().is_empty()) {
-            faults.push(
-                "rights.territories: list at least one territory (e.g. [\"001\"])".to_owned(),
-            );
-        }
-    }
-}
 
 /// Chart family supported by `graphic.chart`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -283,7 +249,7 @@ impl ChartBrief {
         }
         self.rights.collect_faults(&mut faults);
         check_narrowest_width_val(self.narrowest_width, &mut faults);
-        finish_faults(faults)
+        cgs::raw::refuse_faults(faults)
     }
 }
 
@@ -491,7 +457,7 @@ impl DiagramBrief {
         }
         self.rights.collect_faults(&mut faults);
         check_narrowest_width_val(self.narrowest_width, &mut faults);
-        finish_faults(faults)
+        cgs::raw::refuse_faults(faults)
     }
 }
 
@@ -755,7 +721,7 @@ impl IconBrief {
         }
         self.rights.collect_faults(&mut faults);
         check_narrowest_width_val(self.narrowest_width, &mut faults);
-        finish_faults(faults)
+        cgs::raw::refuse_faults(faults)
     }
 }
 
@@ -847,7 +813,7 @@ impl CardBrief {
         }
         self.rights.collect_faults(&mut faults);
         check_narrowest_width_val(self.narrowest_width, &mut faults);
-        finish_faults(faults)
+        cgs::raw::refuse_faults(faults)
     }
 }
 
@@ -1077,7 +1043,7 @@ impl MarkupBrief {
         }
         self.rights.collect_faults(&mut faults);
         check_narrowest_width_val(self.narrowest_width, &mut faults);
-        finish_faults(faults)
+        cgs::raw::refuse_faults(faults)
     }
 }
 
@@ -1494,14 +1460,6 @@ fn check_unknown_keys(
     }
 }
 
-fn finish_faults(faults: Vec<String>) -> Result<()> {
-    if faults.is_empty() {
-        Ok(())
-    } else {
-        Err(Refusal::invalid(faults.join("; ")))
-    }
-}
-
 /// Validates a brief map for any supported kind and collects all faults.
 pub fn validate(kind: &str, map: &Map<String, Value>) -> Result<()> {
     match kind {
@@ -1516,16 +1474,6 @@ pub fn validate(kind: &str, map: &Map<String, Value>) -> Result<()> {
     }
 }
 
-fn finalize_rights_schema(schema: &mut Value) {
-    if let Some(territories) = schema
-        .pointer_mut("/$defs/BriefRights/properties/territories/items")
-        .and_then(Value::as_object_mut)
-    {
-        territories.insert("minLength".to_owned(), json!(1));
-        territories.insert("pattern".to_owned(), json!(r"\S"));
-    }
-}
-
 pub fn schema_for(kind: &str) -> Result<Value> {
     let mut s = match kind {
         KIND_CHART => schemars::schema_for!(ChartBrief).to_value(),
@@ -1537,7 +1485,7 @@ pub fn schema_for(kind: &str) -> Result<Value> {
             return Err(Refusal::invalid(format!("unknown graphic kind {other:?}")));
         }
     };
-    finalize_rights_schema(&mut s);
+    cgs::rights::require_nonblank_territories(&mut s);
     if kind == KIND_MARKUP {
         for def_key in ["from", "to", "at", "labelAt"] {
             if let Some(prop) = s.pointer_mut("/$defs/MarkupItem/oneOf")
