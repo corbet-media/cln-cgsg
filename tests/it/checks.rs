@@ -66,6 +66,10 @@ impl Generator for SyntheticCheckGen {
         false
     }
 
+    fn takes_files(&self) -> bool {
+        true
+    }
+
     fn checks(&self) -> Vec<Box<dyn Check>> {
         let inner = find_check(self.check_id);
         vec![Box::new(CaptureCheck {
@@ -120,8 +124,7 @@ fn empty_bundle_door() -> StaticDoor {
 }
 
 fn synthetic_made(svg: &str, settings: Map<String, serde_json::Value>) -> Made {
-    let dummy_inputs = BTreeMap::new();
-    let fonts = cgsg::text::FontSet::load(&dummy_inputs).unwrap();
+    let fonts = crate::common::test_fonts();
     let png = cgs_convert::SvgPng
         .convert(
             svg.as_bytes(),

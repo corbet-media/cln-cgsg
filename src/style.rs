@@ -13,7 +13,8 @@ use cgs::{Refusal, Result};
 use cgs_colour::{Rgba, contrast};
 pub use cgs_design::min_cvd_oklab;
 use cgs_design::{
-    APART, DesignReader, Palette, PaletteOptions, Spacing, SurfaceStyle, Typography, told_apart,
+    APART, DesignReader, MarkRules, Palette, PaletteOptions, Spacing, SurfaceStyle, Typography,
+    told_apart,
 };
 use cgs_tone::{ExampleWordsRef, FieldInput, Tone};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -47,7 +48,7 @@ mod rgba_vec_serde {
     }
 }
 
-use crate::brief::{FlowDirection, KIND_DIAGRAM, KIND_ICON, KIND_MARKUP};
+use crate::brief::{FlowDirection, KIND_CARD, KIND_DIAGRAM, KIND_ICON, KIND_MARKUP};
 use crate::usual;
 
 fn parse_rgba(raw: &str) -> Result<Rgba> {
@@ -325,6 +326,19 @@ pub struct ParsedShadow {
     pub color: Rgba,
 }
 
+/// The brand's logo on a card: what the drawing needs beside the file.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct CardLogo {
+    /// The brand's name, as the picture's alternative text.
+    pub alt: String,
+    /// Width over height, as the file says it.
+    pub aspect: f64,
+    /// The brand's smallest height in px.
+    pub min_height: Option<f64>,
+    /// The brand's free space around the mark, in mark heights.
+    pub clear_space: Option<f64>,
+}
+
 /// Complete resolved visual tokens for rendering a graphic.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ResolvedStyle {
@@ -333,6 +347,14 @@ pub struct ResolvedStyle {
     pub used_fields: BTreeMap<String, Vec<String>>,
     #[serde(skip)]
     pub not_followed: Vec<MadeNotFollowed>,
+    // What a card shows of the brand (cdsb)
+    #[serde(skip)]
+    pub brand_name: Option<String>,
+    #[serde(skip)]
+    pub mark_rules: MarkRules,
+    /// Set by the generator where the design holds a logo file for a card.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub logo: Option<CardLogo>,
     // Look tokens (cdsl)
     pub polarity: Polarity,
     #[serde(with = "rgba_serde")]
@@ -535,9 +557,28 @@ const LINE_STYLES: &[(&str, DashStyle)] = &[
 ];
 
 impl ResolvedStyle {
+    /// The colour of the card itself, set off from a canvas that is a surface already.
+    pub fn card_fill(&self) -> Rgba {
+        if self.canvas_ground == CanvasGround::LookSurface {
+            self.surface_alt
+        } else {
+            self.surface
+        }
+    }
+
+    /// No logo is drawn: what the brand asks of one was not followed by anything.
+    pub fn forget_mark_rules(&mut self) {
+        if let Some(fields) = self.used_fields.get_mut("brand") {
+            fields.retain(|field| field != "clear-space" && field != "min-size-px");
+            if fields.is_empty() {
+                self.used_fields.remove("brand");
+            }
+        }
+    }
+
     /// How this kind looks when nobody says anything.
     pub fn neutral(kind: &str, rough: bool) -> Self {
-        Self::resolve(kind, rough, &BTreeMap::new(), &[], usual::copy(), None)
+        Self::resolve(kind, rough, &BTreeMap::new(), &[], usual::copy())
             .expect("the usual values fit each other")
     }
 
@@ -548,14 +589,25 @@ impl ResolvedStyle {
         entries: &BTreeMap<String, EntryView>,
         person_words: &[PersonNote],
         usual: &Usual,
-        fonts: Option<&crate::text::FontSet>,
     ) -> Result<Self> {
         let uses = Uses::from_toml(crate::generator::USES_TOML)?;
         let usual = usual.or(usual::copy());
         let mut description =
             DesignReader::new(entries, person_words, Some(&uses)).with_usual(usual);
         description.delegate_category("tone");
+        // Only a card has a place for the brand; the other kinds say nothing about it.
+        if kind != KIND_CARD {
+            description.delegate_category("brand");
+        }
         let reader = &mut description;
+        let (brand_name, mark_rules) = if kind == KIND_CARD {
+            (
+                reader.text(&["brand.display-name"]),
+                MarkRules::on_screen(reader),
+            )
+        } else {
+            (None, MarkRules::default())
+        };
 
         let own = OfTheKind::new(kind);
         reader.reference(&["graphic.look"], "look", false);
@@ -571,25 +623,7 @@ impl ResolvedStyle {
         if kind != KIND_ICON {
             colours.refuse_contradictions()?;
         }
-        let mut letters = Typography::read(reader, None);
-        for (field, stack) in [
-            ("display-face", &mut letters.display_face),
-            ("body-face", &mut letters.body_face),
-            ("mono-face", &mut letters.mono_face),
-        ] {
-            let loaded = fonts.map_or_else(
-                || crate::text::bundled_resolves_any(stack),
-                |fonts| fonts.resolves_any(stack),
-            );
-            if !loaded {
-                reader.reject_used(
-                    "look",
-                    field,
-                    "this font is neither in the order nor built in",
-                );
-                *stack = usual::copy().copied(&format!("look.{field}"));
-            }
-        }
+        let letters = Typography::read(reader, None);
         let spacing = Spacing::read(reader);
         let surface = SurfaceStyle::read(reader);
         let parsed_shadow = match surface.shadow.as_deref().map(str::trim) {
@@ -633,6 +667,9 @@ impl ResolvedStyle {
                 .first_description_name(&["graphic", "look"], NEUTRAL_LOOK_NAME),
             used_fields: BTreeMap::new(),
             not_followed: Vec::new(),
+            brand_name,
+            mark_rules,
+            logo: None,
             polarity: match colours.polarity {
                 cgs_design::Polarity::Dark => Polarity::Dark,
                 _ => Polarity::Light,

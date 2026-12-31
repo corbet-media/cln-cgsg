@@ -4,11 +4,12 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use cgs::Result;
+use cgs::mark::{self, Room};
 use serde_json::{Map, json};
 
 use crate::brief::CardBrief;
 use crate::render::{
-    Rect, RenderInput, Rendered, SvgBuilder, TypeAdaptResult, adapt_style_for_narrowest,
+    LOGO_ROLE, Rect, RenderInput, Rendered, SvgBuilder, TypeAdaptResult, adapt_style_for_narrowest,
     canvas_height_for_aspect, data_url_for, image_dimensions, pick_image_input,
 };
 use crate::style::{CanvasGround, Elevation, Polarity, ResolvedStyle, TitleAlign};
@@ -197,7 +198,34 @@ pub fn render(
         .as_deref()
         .filter(|s| !s.trim().is_empty())
         .map(|t| fonts.wrap_lines(t, text_col_w, &body_family, body_sz, body_weight, 0.0));
-    let footer_h = b_tmp.footer_height(fonts, content_w, brief.source.as_deref());
+    // The brand's logo stands at the foot of the card, on the right; the source keeps the rest of
+    // that line. Its size: two lines of the body text, never below the brand's smallest, at most
+    // half the card. The brand's free space is kept to the text and to the card's edge.
+    let logo = style.logo.as_ref().and_then(|logo| {
+        let blob = inputs.get(LOGO_ROLE)?.first()?;
+        let fit = mark::fit_aspect(
+            logo.aspect,
+            &Room {
+                height: 2.0 * body_sz * style.line_height,
+                width: content_w / 2.0,
+                min_height: logo.min_height,
+                clear_space: logo.clear_space,
+            },
+        );
+        let inset = (fit.clear - inner_pad).max(0.0);
+        Some((blob, fit, inset, logo.alt.clone()))
+    });
+    let source_w = logo.as_ref().map_or(content_w, |(_, fit, inset, _)| {
+        (content_w - fit.width - inset - fit.clear.max(gap)).max(80.0)
+    });
+    let source_h = b_tmp.footer_height(fonts, source_w, brief.source.as_deref());
+    let footer_h = logo.as_ref().map_or(source_h, |(_, fit, inset, _)| {
+        source_h.max(fit.height + inset)
+    });
+    // What stands between the body and the foot: the brand's free space where that is more.
+    let footer_gap = logo
+        .as_ref()
+        .map_or(8.0, |(_, fit, _, _)| fit.clear.max(8.0));
 
     let mut text_h = 0.0;
     let has_below_kicker = !title_lines.is_empty() || num_lines.is_some() || text_lines.is_some();
@@ -291,7 +319,13 @@ pub fn render(
         None => text_h,
     };
 
-    let min_card_h = inner_pad * 2.0 + body_h + if footer_h > 0.0 { footer_h + 8.0 } else { 0.0 };
+    let min_card_h = inner_pad * 2.0
+        + body_h
+        + if footer_h > 0.0 {
+            footer_h + footer_gap
+        } else {
+            0.0
+        };
     let canvas_h = canvas_height_for_aspect(
         style.aspect,
         canvas_w,
@@ -304,11 +338,7 @@ pub fn render(
     b.push_bg();
 
     let card_rect = Rect::new(card_x, card_y, card_w, card_h);
-    let card_fill = if style.canvas_ground == CanvasGround::LookSurface {
-        style.surface_alt
-    } else {
-        style.surface
-    };
+    let card_fill = style.card_fill();
     let card_stroke = match style.elevation {
         Elevation::Flat | Elevation::Tonal => None,
         _ => Some((style.border, style.border_width.max(1.0))),
@@ -685,13 +715,46 @@ pub fn render(
         Rect::new(
             content_x,
             card_y + inner_pad,
-            content_w,
+            source_w,
             card_h - 2.0 * inner_pad,
         ),
         brief.source.as_deref(),
         None,
         card_fill,
     );
+    if let Some((blob, fit, inset, alt)) = logo {
+        let rect = Rect::new(
+            content_x + content_w - inset - fit.width,
+            card_y + card_h - inner_pad - inset - fit.height,
+            fit.width,
+            fit.height,
+        );
+        let picture = if style.rough {
+            format!(
+                r#"<rect x="{:.2}" y="{:.2}" width="{:.2}" height="{:.2}" fill="{}" stroke="{}" stroke-width="1.5"/>"#,
+                rect.x,
+                rect.y,
+                rect.w,
+                rect.h,
+                style.surface_alt.hex(),
+                style.border.hex()
+            )
+        } else {
+            format!(
+                r#"<image x="{:.2}" y="{:.2}" width="{:.2}" height="{:.2}" href="{}" preserveAspectRatio="xMidYMid meet" aria-label="{}"/>"#,
+                rect.x,
+                rect.y,
+                rect.w,
+                rect.h,
+                data_url_for(blob),
+                xml_escape(&alt)
+            )
+        };
+        b.body.push(format!(
+            r#"<g id="mark-logo" data-mark="logo">{picture}</g>"#
+        ));
+        b.add_mark("logo", rect, Some(alt));
+    }
     b.add_mark(
         "canvas",
         Rect::new(0.0, 0.0, canvas_w, total_h),

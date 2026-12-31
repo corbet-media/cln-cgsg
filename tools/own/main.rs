@@ -5,7 +5,7 @@
 
 use cgs::models::read_below;
 use cgs::noun::Digest;
-use cgs::own::Out;
+use cgs::tools::program::Out;
 use cgs::{Refusal, Result};
 use cgsg::render::{Layer, PlanLayer, PlanResult, RenderInput, RenderPlan, Rendered, render_plan};
 use std::collections::BTreeMap;
@@ -13,7 +13,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    cgs::own::main("cgsg-own", include_str!("tool.toml"), build)
+    cgs::tools::program::main("cgsg-own", include_str!("tool.toml"), build)
 }
 
 fn build(plan: &[u8], plan_dir: &Path, out: &mut Out<'_>) -> Result<()> {

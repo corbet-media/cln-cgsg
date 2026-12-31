@@ -36,6 +36,11 @@ aspect = "Sets canvas width-to-height ratio (1:1, 4:3, 16:9, 3:2, 4:5, 9:16) or 
 padding = "Reserves an outer safe-zone margin of at least padding px on all four sides."
 element-gap = "Keeps at least element-gap px separation between distinct bars, shapes, and diagram nodes."
 
+[category.brand]
+display-name = "Is the alternative text of the brand's logo on a card."
+min-size-px = "Sets the smallest height of the brand's logo on a card, in px."
+clear-space = "Keeps this many logo heights free around the logo on a card."
+
 [category.look]
 polarity = "Sets light or dark ground/ink polarity."
 ground = "Sets primary canvas background colour."

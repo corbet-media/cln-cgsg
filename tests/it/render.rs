@@ -2850,7 +2850,7 @@ fn kpi_card_places_number_and_delta_side_by_side_when_room_allows() {
         out.creations[0].version,
     );
     let svg = String::from_utf8(files["svg"].clone()).unwrap();
-    let fonts = cgsg::text::FontSet::load(&std::collections::BTreeMap::new()).unwrap();
+    let fonts = crate::common::test_fonts();
     let opt = usvg::Options::default();
     let res = usvg::Resolvers {
         image_href: usvg::ImageHrefResolver::default(),
@@ -3197,14 +3197,20 @@ reason = "palette"
         "expected look.whole checks answered via CheckDecl::answers, open={:?}",
         chain.open_checks
     );
-    for expected in ["shadow", "display-face", "body-face", "mono-face"] {
+    assert!(
+        card_out
+            .not_followed
+            .iter()
+            .any(|nf| nf.field == "shadow" && nf.reason.is_some()),
+        "expected shadow in not_followed with reason: {:?}",
+        card_out.not_followed
+    );
+    // A family without a file is replaced, and that is told.
+    for expected in ["display-face", "body-face", "mono-face"] {
         assert!(
-            card_out
-                .not_followed
-                .iter()
-                .any(|nf| nf.field == expected && nf.reason.is_some()),
-            "expected {expected} in not_followed with reason: {:?}",
-            card_out.not_followed
+            card_out.adjustments.iter().any(|a| a.field == expected),
+            "expected {expected} in adjustments: {:?}",
+            card_out.adjustments
         );
     }
 }
@@ -4173,6 +4179,9 @@ fn kitchen_invented_second_tool_and_candidates_work_without_src_knowing_tool_nam
         fn mistakes(&self) -> cgs::Result<Option<String>> {
             Graphics.mistakes()
         }
+        fn takes_files(&self) -> bool {
+            Graphics.takes_files()
+        }
         fn checks(&self) -> Vec<Box<dyn Check>> {
             Graphics.checks()
         }
@@ -4215,8 +4224,7 @@ kinds = ["graphic.chart", "graphic.card"]
             |plan_val, dir| {
                 let plan: cgsg::render::RenderPlan =
                     serde_json::from_value(plan_val.clone()).unwrap();
-                let rendered =
-                    cgsg::render::render_plan(&plan, &std::collections::BTreeMap::new())?;
+                let rendered = cgsg::render::render_plan(&plan, &crate::common::font_inputs())?;
                 std::fs::create_dir_all(dir).unwrap();
                 std::fs::write(dir.join("graphic.svg"), rendered.svg.as_bytes()).unwrap();
                 std::fs::write(dir.join("graphic.png"), &rendered.png).unwrap();
@@ -4243,8 +4251,7 @@ kinds = ["graphic.chart", "graphic.card"]
             |plan_val, dir| {
                 let plan: cgsg::render::RenderPlan =
                     serde_json::from_value(plan_val.clone()).unwrap();
-                let rendered =
-                    cgsg::render::render_plan(&plan, &std::collections::BTreeMap::new())?;
+                let rendered = cgsg::render::render_plan(&plan, &crate::common::font_inputs())?;
                 let marked_svg = rendered
                     .svg
                     .replacen("<svg", "<!-- tool: sketcher --><svg", 1);
@@ -7003,4 +7010,125 @@ fn look_door(look_name: &str, fields: Value) -> StaticDoor {
             }
         }
     }))
+}
+
+#[test]
+fn a_brand_with_a_logo_puts_it_on_the_card_beside_the_source() {
+    let logo = br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100"><rect width="400" height="100" fill="#1d4ed8"/></svg>"##;
+    let answer = json!({
+        "contract": 1,
+        "query": { "kind": "graphic.card" },
+        "loading": { "piece": "cdsa", "commit": "1111111111111111111111111111111111111111" },
+        "layers": [{ "kind": "own", "source": "cdsb", "commit": "2222222222222222222222222222222222222222" }],
+        "pieces": [{ "piece": "cdsb", "commit": "2222222222222222222222222222222222222222" }],
+        "rules": {},
+        "provenance": {},
+        "entries": {
+            "brand": {
+                "piece": "cdsb",
+                "commit": "2222222222222222222222222222222222222222",
+                "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+                "asked": "house",
+                "resolved": "house",
+                "about": "A brand with a logo",
+                "fields": [
+                    { "id": "display-name", "value": "Demo Works", "level": "house", "about": "name" },
+                    { "id": "min-size-px", "value": 20, "level": "house", "about": "size" },
+                    { "id": "clear-space", "value": 0.5, "level": "house", "about": "space" }
+                ],
+                "words": [],
+                "examples": []
+            }
+        }
+    });
+    struct LogoDoor(Value, &'static [u8]);
+    impl cgs::door::Door for LogoDoor {
+        fn bundle(&self, query: &cgs::door::Query) -> cgs::Result<cgs::door::Bundle> {
+            crate::common::bundle_with(&self.0, query, &[("brand", "horizontal-light.svg", self.1)])
+        }
+    }
+    let world = World::new("card-logo");
+    let door = LogoDoor(answer, logo);
+    let mut order = make_order(
+        KIND_CARD,
+        json!({ "title": "Scrub finished", "source": "Weekly run", "rights": rights() }),
+    );
+    order.entries.insert("brand".to_owned(), "house".to_owned());
+    let out = kit::run(&Graphics, &order, &world.env(&order, &door)).unwrap();
+    assert_eq!(out.state, OrderState::Made, "{:?}", out.reasons);
+    let files = read_outputs(
+        &world.store,
+        out.creations[0].creation,
+        out.creations[0].version,
+    );
+    let svg = String::from_utf8(files["svg"].clone()).unwrap();
+    assert!(svg.contains("data-mark=\"logo\""), "{svg}");
+    assert!(svg.contains("data:image/svg+xml;base64,"), "{svg}");
+    assert!(svg.contains("aria-label=\"Demo Works\""), "{svg}");
+    assert!(
+        !out.not_followed.iter().any(|nf| nf.category == "brand"),
+        "{:?}",
+        out.not_followed
+    );
+}
+
+#[test]
+fn a_drawing_carries_the_faces_its_design_names_and_a_usual_one_none() {
+    let world = World::new("carried-faces");
+    let order = |work: &str| {
+        let value: Value =
+            serde_json::from_str(include_str!("../../orders/08-year-area-dual.json")).unwrap();
+        let mut order: cgs::noun::Order = serde_json::from_value(value).unwrap();
+        order.work = Some(work.to_owned());
+        order.order = cgs::noun::OrderId::mint().unwrap();
+        order
+    };
+    let drawn = |order: &cgs::noun::Order, door: &dyn cgs::door::Door| {
+        let out = kit::run(&Graphics, order, &world.env(order, door)).unwrap();
+        assert_eq!(out.state, OrderState::Made, "{:?}", out.reasons);
+        let files = read_outputs(
+            &world.store,
+            out.creations[0].creation,
+            out.creations[0].version,
+        );
+        String::from_utf8(files["svg"].clone()).unwrap()
+    };
+
+    let usual = StaticDoor(json!({
+        "contract": 1,
+        "query": { "kind": "graphic.chart" },
+        "layers": [],
+        "pieces": [],
+        "entries": {}
+    }));
+    let svg = drawn(&order("usual-faces"), &usual);
+    assert!(!svg.contains("@font-face"), "{svg}");
+
+    let entry = entry_from_toml(
+        "cdsl",
+        "look",
+        "mono",
+        "about = \"Mono.\"\n[fields]\nbody-face = [\"Noto Sans Mono\", \"monospace\"]\n",
+    );
+    let named = StaticDoor(json!({
+        "contract": 1,
+        "query": { "kind": "graphic.chart" },
+        "layers": [],
+        "pieces": [],
+        "entries": { "look": entry }
+    }));
+    let mut asking = order("named-faces");
+    asking.entries.insert("look".to_owned(), "mono".to_owned());
+    let svg = drawn(&asking, &named);
+    assert!(
+        svg.contains("<style>@font-face { font-family: \"Noto Sans Mono\";"),
+        "{}",
+        &svg[..svg.len().min(600)]
+    );
+    // The face is cut to the chart's characters.
+    assert!(
+        svg.len() < cgs_testfonts::MONO_REGULAR.len(),
+        "{}",
+        svg.len()
+    );
 }

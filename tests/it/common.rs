@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use cgs::cal::convention::agent::{Context, IdempotencyKey};
 use cgs::cal::convention::envelope::{Actor, Cause};
 use cgs::cal::convention::external::External;
-use cgs::door::{Bundle, Door, Query};
+use cgs::door::{Bundle, Door, FileDoor, Query};
 use cgs::kit::Env;
 use cgs::noun::{Digest, Order, OrderId};
 use cgs::sink::MemorySink;
@@ -25,12 +25,51 @@ pub fn temp_dir(label: &str) -> PathBuf {
     dir
 }
 
+/// A door that answers with this value and the test fonts, as `cds door --files` would.
 pub struct StaticDoor(pub Value);
 
 impl Door for StaticDoor {
-    fn bundle(&self, _query: &Query) -> cgs::Result<Bundle> {
-        Bundle::from_value(self.0.clone())
+    fn bundle(&self, query: &Query) -> cgs::Result<Bundle> {
+        bundle_with(&self.0, query, &[])
     }
+}
+
+/// [`StaticDoor`]'s answer with files of entries: category, name, bytes.
+pub fn bundle_with(
+    answer: &Value,
+    query: &Query,
+    files: &[(&str, &str, &[u8])],
+) -> cgs::Result<Bundle> {
+    let saved = temp_dir("door").join("door.json");
+    cgs_testfonts::save(&saved, answer, files).unwrap();
+    FileDoor::new(saved).bundle(query)
+}
+
+/// The test fonts as a plan hands them to a tool, for a tool that a test makes itself.
+pub fn font_inputs() -> BTreeMap<String, Vec<cgsg::render::RenderInput>> {
+    let faces = [
+        cgs_testfonts::SANS_REGULAR,
+        cgs_testfonts::SANS_BOLD,
+        cgs_testfonts::MONO_REGULAR,
+    ]
+    .map(|bytes| cgsg::render::RenderInput {
+        media_type: "font/ttf".to_owned(),
+        bytes: bytes.to_vec(),
+        pixels: None,
+    });
+    BTreeMap::from([(cgsg::render::DESIGN_FONT_ROLE.to_owned(), faces.to_vec())])
+}
+
+/// The test fonts, for what a test measures or draws itself.
+pub fn test_fonts() -> cgsg::text::FontSet {
+    cgsg::text::FontSet::from_files(
+        [
+            cgs_testfonts::SANS_REGULAR,
+            cgs_testfonts::SANS_BOLD,
+            cgs_testfonts::MONO_REGULAR,
+        ]
+        .map(<[u8]>::to_vec),
+    )
 }
 
 pub struct World {
@@ -160,7 +199,7 @@ pub fn write_bundle_file(path: &Path, entries: Map<String, Value>) {
         "provenance": {},
         "entries": entries
     });
-    std::fs::write(path, serde_json::to_string_pretty(&val).unwrap()).unwrap();
+    cgs_testfonts::save(path, &val, &[]).unwrap();
 }
 
 pub fn read_outputs(

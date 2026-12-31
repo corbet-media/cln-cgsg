@@ -217,7 +217,7 @@ fn png_output(outputs: &[MadeOutput]) -> Result<&MadeOutput, String> {
 }
 
 fn parse_svg(svg_bytes: &[u8], make: &Asked<'_>) -> Result<Tree, String> {
-    let fonts = FontSet::load(make.inputs).map_err(|r| r.reason)?;
+    let fonts = FontSet::load(make.design, make.inputs).map_err(|r| r.reason)?;
     fonts.parse_svg_tree(svg_bytes)
 }
 
@@ -229,7 +229,6 @@ fn resolved_style(make: &Asked<'_>) -> ResolvedStyle {
         &make.entries,
         make.person_words,
         make.design.usual(),
-        None,
     )
     .unwrap_or_else(|_| ResolvedStyle::neutral(kind, rough))
 }

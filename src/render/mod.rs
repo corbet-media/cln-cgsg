@@ -105,6 +105,11 @@ pub struct Rendered {
     pub colour_adjustments: Vec<ColourAdjustment>,
 }
 
+/// The role of a face the design handed over, among a plan's inputs.
+pub const DESIGN_FONT_ROLE: &str = "design:font";
+/// The role of the brand's logo file, among a plan's inputs.
+pub const LOGO_ROLE: &str = "design:logo";
+
 /// Input file passed in a tool build plan (path relative to plan folder).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -183,7 +188,7 @@ pub fn render_plan(
         blobs
             .iter()
             .map(move |b| (role.as_str(), b.media_type.as_str(), b.bytes.as_slice()))
-    }))?;
+    }));
     match plan.kind.as_str() {
         crate::brief::KIND_CHART => {
             let b = crate::brief::ChartBrief::from_map(map)?;
@@ -229,11 +234,9 @@ pub struct SvgBuilder<'a> {
 impl<'a> SvgBuilder<'a> {
     pub fn new(width: f64, height: f64, style: &'a ResolvedStyle, fonts: &FontSet) -> Self {
         let (display_family, display_weight) =
-            fonts.pick_family(&style.display_face, style.weight_display, false);
-        let (body_family, body_weight) =
-            fonts.pick_family(&style.body_face, style.weight_body, false);
-        let (mono_family, mono_weight) =
-            fonts.pick_family(&style.mono_face, style.weight_body, true);
+            fonts.pick_family(&style.display_face, style.weight_display);
+        let (body_family, body_weight) = fonts.pick_family(&style.body_face, style.weight_body);
+        let (mono_family, mono_weight) = fonts.pick_family(&style.mono_face, style.weight_body);
         Self {
             width,
             height,

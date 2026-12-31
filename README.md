@@ -12,7 +12,7 @@
 | `graphic.card` | Editorial or KPI cards combining title, kicker, body text, number, and optional picture |
 | `graphic.markup` | Arrows, frames, callouts, and text placed over an input picture in `0..1000` coordinates |
 
-Every run writes an SVG master (`role: "svg"`, `image/svg+xml`) and a PNG conversion (`role: "png"`, `image/png`) through `cgs-convert`. Same order and description yield byte-for-byte identical outputs.
+Every run writes an SVG master (`role: "svg"`, `image/svg+xml`) and a PNG conversion (`role: "png"`, `image/png`) through `cgs-convert`. Same order and description yield byte-for-byte identical outputs. Where the look or the brand names a family there is a file of, the SVG carries its faces, cut to the drawing's characters, so that it reads the same on a machine without the family; the PNG is the same either way.
 
 ## What `cgsg` does not make (and where its border is)
 
@@ -32,7 +32,7 @@ Every run writes an SVG master (`role: "svg"`, `image/svg+xml`) and a PNG conver
 | [orders/](orders/) | 22 standalone ordinary orders verified by `cgs conform --generator` |
 | [line/](line/) | Integration orders and minimal `cds` overlay entries exercised by `cgs-line` |
 | [schema/](schema/) | JSON Schemas (2020-12) for the five brief kinds |
-| [src/](src/) | Generator library, CLI, layout/rendering code, quality checks, and bundled SIL OFL 1.1 fonts |
+| [src/](src/) | Generator library, CLI, layout/rendering code, and quality checks |
 | [tools/](tools/) | Kitchen tool catalog (`default.toml`) and built-in `cgsg-own` tool (`tools/own/`) |
 | [docs/PATTERN.md](docs/PATTERN.md) | Step-by-step pattern for building the next generator on `cgs` |
 | [works/README.md](works/README.md) | Works made by this generator, each with its whole chain; `reference-*` show one of each kind |

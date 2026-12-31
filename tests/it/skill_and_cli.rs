@@ -397,7 +397,7 @@ fn cli_runs_through_root_and_checks_schema_and_store_commands() {
             }
         }
     });
-    std::fs::write(&abandon_bundle_path, abandon_bundle.to_string()).unwrap();
+    cgs_testfonts::save(&abandon_bundle_path, &abandon_bundle, &[]).unwrap();
     let abandon_order_path = world.dir.join("abandon.json");
     let abandon_order = json!({
         "contract": 1,

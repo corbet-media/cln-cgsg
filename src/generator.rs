@@ -2,24 +2,28 @@
 
 use std::collections::BTreeMap;
 
-use cgs::descriptions::{EntryView, Uses};
+use cgs::descriptions::{EntryView, FieldAdjustment, Uses};
+use cgs::door::{Bundle, HeldFile};
+use cgs::faces::Fonts;
 use cgs::kit::{Check, Generator, Made, MadeOutput, Make};
 use cgs::noun::{
-    By, CheckDecl, Declaration, Determinism, KindDecl, MarkDecl, MarkKind, Pixels, Styles,
+    By, CheckDecl, Declaration, Determinism, Digest, KindDecl, Mark, MarkDecl, MarkKind,
+    MarkPosition, Pixels, Styles,
 };
 use cgs::process::TempDir;
 use cgs::tools::ToolCatalog;
-use cgs::{CONTRACT, Refusal, Result};
-use cgs_design::LeftOut;
+use cgs::{CONTRACT, Refusal, Result, below, mark};
+use cgs_design::{LeftOut, ground_of};
 
 use crate::brief::{
     self, CardBrief, ChartBrief, DiagramBrief, IconBrief, KIND_CARD, KIND_CHART, KIND_DIAGRAM,
     KIND_ICON, KIND_MARKUP, MarkupBrief,
 };
+use crate::carry;
 use crate::checks;
-use crate::render::{PlanInput, PlanResult, RenderPlan};
-use crate::style::ResolvedStyle;
-use crate::text::FontSet;
+use crate::render::{DESIGN_FONT_ROLE, LOGO_ROLE, PlanInput, PlanResult, RenderPlan};
+use crate::style::{CardLogo, ResolvedStyle};
+use crate::text::{self, FontSet};
 
 pub const USES_TOML: &str = include_str!("../uses.toml");
 pub const MISTAKES_MD: &str = include_str!("../skill/mistakes.md");
@@ -115,6 +119,10 @@ impl Generator for Graphics {
         option_env!("CGS_BUILD_COMMIT")
     }
 
+    fn takes_files(&self) -> bool {
+        true
+    }
+
     fn checks(&self) -> Vec<Box<dyn Check>> {
         checks::all()
     }
@@ -146,15 +154,24 @@ impl Graphics {
                 fields.remove(field);
             }
         }
-        let fonts = FontSet::load(make.inputs)?;
+        let faces = Fonts::new(make.design, make.inputs)?;
+        let fonts = FontSet::of(&faces);
         let mut style = ResolvedStyle::resolve(
             &make.order.kind,
             make.order.rough,
             entries,
             make.person_words,
             make.design.usual(),
-            Some(&fonts),
         )?;
+        let asked = carry::asked(&style, &faces);
+        let mut adjustments = take_faces(&mut style, &faces)?;
+        let logo = match make.order.kind.as_str() {
+            KIND_CARD => take_logo(&mut style, make.design, &mut adjustments),
+            _ => None,
+        };
+        if logo.is_none() {
+            style.forget_mark_rules();
+        }
         let (tone, tone_used, tone_nf) =
             ResolvedStyle::resolve_tone_entry(entries, make.order.language.as_deref(), &uses);
         style.not_followed.extend(tone_nf);
@@ -209,9 +226,7 @@ impl Graphics {
                 if !make.order.rough {
                     active.check_base_text_backdrop_contrast(&make.order.kind)?;
                     let tick_sz = active.small_size().max(10.5);
-                    let body_fam = fonts
-                        .pick_family(&active.body_face, active.weight_body, false)
-                        .0;
+                    let body_fam = fonts.pick_family(&active.body_face, active.weight_body).0;
                     let pill_w = fonts.snap_weight(&body_fam, 600);
                     let needs_ann_pill = !b.annotations.is_empty()
                         || active.label_placement == crate::style::LabelPlacement::Callout;
@@ -264,9 +279,7 @@ impl Graphics {
                         .any(|e| e.label.as_deref().is_some_and(|s| !s.trim().is_empty()))
                 {
                     let lbl_sz = active.small_size().max(10.5);
-                    let body_fam = fonts
-                        .pick_family(&active.body_face, active.weight_body, false)
-                        .0;
+                    let body_fam = fonts.pick_family(&active.body_face, active.weight_body).0;
                     let edge_w = fonts.snap_weight(&body_fam, 500);
                     active.check_text_backdrop_contrast(
                         "look.surface",
@@ -345,9 +358,8 @@ impl Graphics {
                     if crate::render::markup::has_text_items(&b) {
                         let backing = crate::render::markup::effective_backing(active);
                         if let Some((tok, bg)) = pill_backdrop(backing) {
-                            let body_fam = fonts
-                                .pick_family(&active.body_face, active.weight_body, false)
-                                .0;
+                            let body_fam =
+                                fonts.pick_family(&active.body_face, active.weight_body).0;
                             let lbl_w = fonts.snap_weight(&body_fam, 600);
                             active.check_text_backdrop_contrast(tok, bg, label_sz, lbl_w)?;
                         }
@@ -388,6 +400,27 @@ impl Graphics {
                 }
             }
         }
+        // The design's faces and the logo go to the tool as inputs too; a font of the order is
+        // among them already.
+        let mut extra: Vec<(&str, &str, &[u8])> = text::used(&faces)
+            .filter(|font| font.level != "order")
+            .flat_map(|font| &font.faces)
+            .map(|face| (DESIGN_FONT_ROLE, face.media_type.as_str(), &face.bytes[..]))
+            .collect();
+        if let Some(file) = logo {
+            extra.push((LOGO_ROLE, file.media_type.as_str(), &file.bytes[..]));
+        }
+        for (number, (role, media_type, bytes)) in extra.into_iter().enumerate() {
+            let rel = format!("inputs/design-{number}");
+            below::write_file(work_dir.path(), &rel, bytes)?;
+            plan_inputs.push(PlanInput {
+                role: role.to_owned(),
+                media_type: media_type.to_owned(),
+                path: rel,
+                digest: Digest::of(bytes).as_str().to_owned(),
+                pixels: None,
+            });
+        }
         let plan = RenderPlan {
             contract: CONTRACT,
             kind: make.order.kind.clone(),
@@ -399,6 +432,7 @@ impl Graphics {
         let built = tc.build(&plan, work_dir.path())?;
         let res: PlanResult = built.parse_result()?;
         let svg_bytes = built.read_file(&res.svg_path)?;
+        let svg_bytes = carry::into_svg(svg_bytes, &asked, &faces, &mut adjustments);
         let png_bytes = built.read_file(&res.png_path)?;
         let mut settings = res.settings;
         settings.insert("rough".to_owned(), serde_json::json!(make.order.rough));
@@ -461,6 +495,7 @@ impl Graphics {
         let width = res.width;
         let height = res.height;
         let marks = res.marks;
+        adjustments.extend(logo_below_min(&style, &marks));
 
         let made_language = make.order.language.clone().or_else(|| {
             tone.language_tag
@@ -496,7 +531,7 @@ impl Graphics {
             by: By::CODE,
             used_fields: style.used_fields,
             not_followed: style.not_followed,
-            adjustments: Vec::new(),
+            adjustments,
             check_results: Vec::new(),
             marks,
         };
@@ -515,4 +550,70 @@ impl Graphics {
 
         Ok(made)
     }
+}
+
+/// Puts the family that has files at the head of each of the three lists, and says which of the
+/// look's families were passed over.
+fn take_faces(style: &mut ResolvedStyle, faces: &Fonts) -> Result<Vec<FieldAdjustment>> {
+    let mut told = Vec::new();
+    for (field, list) in [
+        ("look.display-face", &mut style.display_face),
+        ("look.body-face", &mut style.body_face),
+        ("look.mono-face", &mut style.mono_face),
+    ] {
+        told.extend(faces.take(field, list)?);
+        // A drawing asks for a face by the name its file carries, which the design may shorten.
+        let in_file = list
+            .first()
+            .and_then(|family| faces.named(family))
+            .and_then(|font| font.faces.first())
+            .and_then(|face| text::family_in_file(&face.bytes));
+        if let Some(name) = in_file
+            && !list[0].eq_ignore_ascii_case(&name)
+        {
+            list.insert(0, name);
+        }
+    }
+    Ok(told)
+}
+
+/// The brand's mark for a card, where the brand keeps one: the wide form, else the square one,
+/// drawn for the ground the card has.
+fn take_logo<'a>(
+    style: &mut ResolvedStyle,
+    design: &'a Bundle,
+    told: &mut Vec<FieldAdjustment>,
+) -> Option<&'a HeldFile> {
+    let files = design.files("brand");
+    let ground = ground_of(&style.card_fill().hex());
+    let file = mark::pick(files, mark::Slot::Wide, ground)
+        .or_else(|| mark::pick(files, mark::Slot::Square, ground))?;
+    let Some(aspect) = mark::aspect(file) else {
+        told.push(mark::no_size(file, "no logo"));
+        return None;
+    };
+    style.logo = Some(CardLogo {
+        alt: style
+            .brand_name
+            .clone()
+            .unwrap_or_else(|| "Logo".to_owned()),
+        aspect,
+        min_height: style.mark_rules.min_height,
+        clear_space: style.mark_rules.clear_space,
+    });
+    Some(file)
+}
+
+/// Told where the width of the card made the logo lower than the brand's smallest height.
+fn logo_below_min(style: &ResolvedStyle, marks: &[Mark]) -> Option<FieldAdjustment> {
+    let min = style.logo.as_ref()?.min_height?;
+    let drawn = marks.iter().find_map(|mark| match &mark.position {
+        MarkPosition::Coords(rect) if mark.id == "logo" => rect.get(3).copied(),
+        _ => None,
+    })? as f64;
+    // The card is drawn in whole pixels: half of one is the rounding's.
+    if drawn >= min - 0.5 {
+        return None;
+    }
+    mark::below_min(Some(min), drawn, mark::Unit::Px, "half the card")
 }

@@ -1,21 +1,19 @@
-//! Deterministic real-font loading (`src/fonts/` + order font inputs) in memory and text measurement via `usvg`.
+//! Text measurement and drawing with the faces an order comes with: its own font inputs and those
+//! the design hands over ([`cgs::faces::Fonts`]).
 //!
-//! No system fonts are ever read and no temp directories are created: the same brief and
-//! description produce identical bytes everywhere.
+//! No system fonts are ever read and none is kept here: the same brief, description and faces
+//! produce identical bytes everywhere. `usvg` finds a face by the family name the file itself
+//! carries, so that name is what a text element says.
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 
 use cgs::Result;
+use cgs::door::Bundle;
+use cgs::faces::{Fonts, is_font};
 use cgs::kit::InputBlob;
 use usvg::fontdb::{self, Database};
 use usvg::{Font, FontData, FontKey, FontResolver, ImageHrefResolver, Resolvers, Tree};
-
-const NOTO_REGULAR: &[u8] = include_bytes!("fonts/NotoSans-Regular.ttf");
-const NOTO_BOLD: &[u8] = include_bytes!("fonts/NotoSans-Bold.ttf");
-const NOTO_MONO: &[u8] = include_bytes!("fonts/NotoSansMono-Regular.ttf");
-
-const BUNDLED_FILES: [&[u8]; 3] = [NOTO_REGULAR, NOTO_BOLD, NOTO_MONO];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TextBox {
@@ -23,122 +21,87 @@ pub struct TextBox {
     pub height: f64,
 }
 
-struct BundledMemFonts {
-    db: Database,
-    faces: Vec<fontdb::ID>,
-    raw_bytes: Vec<Vec<u8>>,
+/// What a measurement depends on: text, family, size, weight, letter spacing.
+type TextMeasureKey = (String, String, u32, u16, i32);
+
+/// The family name a font file carries, which is the name a text element asks for. The design may
+/// list the same font under a shorter one.
+pub fn family_in_file(bytes: &[u8]) -> Option<String> {
+    let mut db = Database::new();
+    db.load_font_data(bytes.to_vec());
+    let face = db.faces().next()?;
+    face.families.first().map(|(name, _)| name.clone())
 }
 
-static BUNDLED_MEM: OnceLock<Arc<BundledMemFonts>> = OnceLock::new();
-
-fn bundled_mem_fonts() -> Arc<BundledMemFonts> {
-    Arc::clone(BUNDLED_MEM.get_or_init(|| {
-        let mut db = Database::new();
-        let mut raw_bytes = Vec::with_capacity(BUNDLED_FILES.len());
-        for bytes in BUNDLED_FILES {
-            let v = bytes.to_vec();
-            db.load_font_data(v.clone());
-            raw_bytes.push(v);
-        }
-        let faces = db.faces().map(|f| f.id).collect();
-        Arc::new(BundledMemFonts {
-            db,
-            faces,
-            raw_bytes,
-        })
-    }))
+/// The families that are drawn with: of two of one name the first, which is the order's
+/// ([`Fonts::named`]).
+pub fn used(fonts: &Fonts) -> impl Iterator<Item = &cgs::faces::Font> {
+    fonts.all().iter().filter(|font| {
+        fonts
+            .named(&font.family)
+            .is_some_and(|first| std::ptr::eq(first, *font))
+    })
 }
 
 /// Loaded in-memory font database and raw font files passed to `cgs_convert::SvgPng`.
-type TextMeasureKey = (String, String, u32, u16, i32);
-
-struct OwnedFonts {
+pub struct FontSet {
     db: Database,
     faces: Vec<fontdb::ID>,
     raw_bytes: Vec<Vec<u8>>,
-}
-
-enum FontDbBacking {
-    BundledMem(Arc<BundledMemFonts>),
-    Owned(Box<OwnedFonts>),
-}
-
-pub struct FontSet {
-    backing: FontDbBacking,
     cache: Mutex<BTreeMap<TextMeasureKey, TextBox>>,
 }
 
 impl FontSet {
-    pub fn load(inputs: &BTreeMap<String, Vec<InputBlob>>) -> Result<Self> {
-        Self::load_slices(inputs.iter().flat_map(|(role, blobs)| {
-            blobs.iter().map(move |b| {
-                (
-                    role.as_str(),
-                    b.descriptor.media_type.as_str(),
-                    b.bytes.as_slice(),
-                )
-            })
-        }))
+    /// The faces of an order: its font inputs and the design's.
+    pub fn load(design: &Bundle, inputs: &BTreeMap<String, Vec<InputBlob>>) -> Result<Self> {
+        Ok(Self::of(&Fonts::new(design, inputs)?))
     }
 
-    pub fn load_slices<'a>(
-        items: impl IntoIterator<Item = (&'a str, &'a str, &'a [u8])>,
-    ) -> Result<Self> {
-        let mut custom_fonts: Vec<Vec<u8>> = Vec::new();
-        for (role, media_type, bytes) in items {
-            let is_font = role == "font" || role == "fonts" || media_type.starts_with("font/");
-            if is_font {
-                custom_fonts.push(bytes.to_vec());
-            }
+    pub fn of(fonts: &Fonts) -> Self {
+        Self::from_files(
+            used(fonts)
+                .flat_map(|font| &font.faces)
+                .map(|face| face.bytes.to_vec()),
+        )
+    }
+
+    /// The fonts among the files of a render plan, given as role, media type and bytes.
+    pub fn load_slices<'a>(items: impl IntoIterator<Item = (&'a str, &'a str, &'a [u8])>) -> Self {
+        Self::from_files(
+            items
+                .into_iter()
+                .filter(|(role, media_type, _)| {
+                    matches!(*role, "font" | "fonts") || is_font(media_type)
+                })
+                .map(|(_, _, bytes)| bytes.to_vec()),
+        )
+    }
+
+    pub fn from_files(files: impl IntoIterator<Item = Vec<u8>>) -> Self {
+        let mut db = Database::new();
+        let raw_bytes: Vec<Vec<u8>> = files.into_iter().collect();
+        for bytes in &raw_bytes {
+            db.load_font_source(fontdb::Source::Binary(Arc::new(bytes.clone())));
         }
-
-        let backing = if custom_fonts.is_empty() {
-            FontDbBacking::BundledMem(bundled_mem_fonts())
-        } else {
-            let mut db = Database::new();
-            let mut raw_bytes = Vec::with_capacity(BUNDLED_FILES.len() + custom_fonts.len());
-            for bytes in BUNDLED_FILES {
-                let v = bytes.to_vec();
-                db.load_font_data(v.clone());
-                raw_bytes.push(v);
-            }
-            for bytes in custom_fonts {
-                db.load_font_data(bytes.clone());
-                raw_bytes.push(bytes);
-            }
-            let faces = db.faces().map(|f| f.id).collect();
-            FontDbBacking::Owned(Box::new(OwnedFonts {
-                db,
-                faces,
-                raw_bytes,
-            }))
-        };
-
-        Ok(Self {
-            backing,
+        let faces = db.faces().map(|f| f.id).collect();
+        Self {
+            db,
+            faces,
+            raw_bytes,
             cache: Mutex::new(BTreeMap::new()),
-        })
+        }
     }
 
     pub fn db(&self) -> &Database {
-        match &self.backing {
-            FontDbBacking::BundledMem(b) => &b.db,
-            FontDbBacking::Owned(o) => &o.db,
-        }
+        &self.db
     }
 
     pub fn faces(&self) -> &[fontdb::ID] {
-        match &self.backing {
-            FontDbBacking::BundledMem(b) => &b.faces,
-            FontDbBacking::Owned(o) => &o.faces,
-        }
+        &self.faces
     }
 
     pub fn raw_bytes(&self) -> &[Vec<u8>] {
-        match &self.backing {
-            FontDbBacking::BundledMem(b) => &b.raw_bytes,
-            FontDbBacking::Owned(o) => &o.raw_bytes,
-        }
+        &self.raw_bytes
     }
 
     /// Snaps an asked font weight to the closest loaded weight for `family`.
@@ -146,26 +109,25 @@ impl FontSet {
         self.available_weight(family, asked_weight).unwrap_or(400)
     }
 
-    /// Resolves a CSS/design font stack to a loaded family name and available numeric weight.
-    pub fn pick_family(&self, stack: &[String], asked_weight: u16, mono: bool) -> (String, u16) {
-        let default_family = if mono { "Noto Sans Mono" } else { "Noto Sans" };
+    /// The first family of `stack` that is loaded, with the loaded weight nearest to the asked
+    /// one. The generator puts the family it took at the head of each list
+    /// ([`cgs::faces::Fonts::take`]), so the last resort, the first face there is, is only
+    /// reached by a plan nobody took faces for.
+    pub fn pick_family(&self, stack: &[String], asked_weight: u16) -> (String, u16) {
         for raw in stack {
-            let candidate = map_family_alias(raw);
-            if let Some(weight) = self.available_weight(candidate, asked_weight) {
-                return (candidate.to_owned(), weight);
+            let name = unquoted(raw);
+            if let Some(weight) = self.available_weight(name, asked_weight) {
+                return (name.to_owned(), weight);
             }
         }
-        let weight = self
-            .available_weight(default_family, asked_weight)
-            .unwrap_or(400);
-        (default_family.to_owned(), weight)
-    }
-
-    /// Reports whether at least one font family in `stack` is loaded in this `FontSet`.
-    pub fn resolves_any(&self, stack: &[String]) -> bool {
-        stack
-            .iter()
-            .any(|raw| self.available_weight(map_family_alias(raw), 400).is_some())
+        let first = self
+            .db()
+            .faces()
+            .next()
+            .and_then(|face| face.families.first())
+            .map_or_else(String::new, |(name, _)| name.clone());
+        let weight = self.available_weight(&first, asked_weight).unwrap_or(400);
+        (first, weight)
     }
 
     fn available_weight(&self, family: &str, asked_weight: u16) -> Option<u16> {
@@ -374,21 +336,8 @@ impl FontResolver for FontSet {
     }
 }
 
-fn map_family_alias(raw: &str) -> &str {
-    let trimmed = raw.trim().trim_matches('"').trim_matches('\'');
-    match trimmed.to_ascii_lowercase().as_str() {
-        "sans-serif" | "ui-sans-serif" | "system-ui" | "-apple-system" => "Noto Sans",
-        "monospace" | "ui-monospace" => "Noto Sans Mono",
-        _ => trimmed,
-    }
-}
-
-/// Checks whether a static bundled font matches any requested stack entry without falling back.
-pub fn bundled_resolves_any(stack: &[String]) -> bool {
-    stack.iter().any(|raw| {
-        let m = map_family_alias(raw).to_ascii_lowercase();
-        m == "noto sans" || m == "noto sans mono"
-    })
+fn unquoted(raw: &str) -> &str {
+    raw.trim().trim_matches('"').trim_matches('\'')
 }
 
 pub fn xml_escape(s: &str) -> String {

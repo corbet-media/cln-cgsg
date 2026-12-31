@@ -3,11 +3,17 @@ use std::process::Command;
 
 use cgs::middle::conform::{GeneratorRun, conform_generator};
 
+use crate::common::temp_dir;
+
 #[test]
 fn conform_generator_passes_twenty_plus_ordinary_orders() {
     let bin = env!("CARGO_BIN_EXE_cgsg");
     let orders_dir = Path::new("orders");
-    let door_path = Path::new("tests/it/fixtures/door.json");
+    // The saved answer, with the test fonts and their files beside it.
+    let answer = std::fs::read_to_string("tests/it/fixtures/door.json").unwrap();
+    let door = temp_dir("conform-door").join("door.json");
+    cgs_testfonts::save(&door, &serde_json::from_str(&answer).unwrap(), &[]).unwrap();
+    let door_path = door.as_path();
 
     let count = std::fs::read_dir(orders_dir)
         .unwrap()

@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod brief;
+pub mod carry;
 pub mod checks;
 pub mod generator;
 pub mod render;
