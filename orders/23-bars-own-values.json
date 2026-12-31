@@ -1,0 +1,57 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-000000000219",
+  "kind": "graphic.chart",
+  "brief": {
+    "chart": "bar",
+    "title": "The bakery sells most on Saturday",
+    "takeaway": "Saturday brings in twice as much as Monday",
+    "valueAxis": "bare",
+    "series": [
+      {
+        "name": "takings",
+        "points": [
+          {
+            "x": "Mon",
+            "y": 1240.5,
+            "label": "€1,240"
+          },
+          {
+            "x": "Tue",
+            "y": 1310,
+            "label": "€1,310"
+          },
+          {
+            "x": "Wed",
+            "y": 1295,
+            "label": "€1,295"
+          },
+          {
+            "x": "Thu",
+            "y": 1480,
+            "label": "€1,480"
+          },
+          {
+            "x": "Fri",
+            "y": 1990,
+            "label": "€1,990"
+          },
+          {
+            "x": "Sat",
+            "y": 2610,
+            "label": "€2,610"
+          }
+        ]
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-31T22:00:00.000Z[UTC]"
+}

@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use cgs::descriptions::EntryView;
 use cgs::kit::{Check, Fault, Finding, Made, MadeOutput, Make};
-use cgs::noun::CdsqAnswer;
+use cgs::noun::{CdsqAnswer, Mark, MarkPosition};
 use cgs::reason::{Cause, ReasonCode};
 use cgs_colour::{CvdKind, Rgba, contrast, oklab_distance};
 use cgs_design::LeftOut;
@@ -13,7 +13,7 @@ use resvg::tiny_skia::{IntSize, Pixmap, PixmapPaint, PremultipliedColorU8, Trans
 use usvg::roxmltree::Document;
 use usvg::{Node, Tree};
 
-use crate::brief::{KIND_CHART, KIND_DIAGRAM, KIND_ICON, KIND_MARKUP};
+use crate::brief::{ChartBrief, KIND_CHART, KIND_DIAGRAM, KIND_ICON, KIND_MARKUP};
 use crate::render::Rect;
 use crate::render::diagram::segment_intersects_rect;
 use crate::style::{Aspect, CanvasGround, Polarity, ResolvedStyle, ZeroBaseline};
@@ -1215,9 +1215,73 @@ fn parse_compact_number(raw: &str, numbers: &Numbers) -> Option<f64> {
     numbers.read(s)
 }
 
+/// On a bare value axis no number says where the bars begin, so the bars themselves are measured:
+/// only where they begin at zero is each one as long as its value.
+fn check_bars_begin_at_zero(marks: &[Mark], brief: &ChartBrief) -> Finding {
+    let bars: Vec<&[i64]> = marks
+        .iter()
+        .filter(|mark| mark.id.starts_with("bar."))
+        .filter_map(|mark| match &mark.position {
+            MarkPosition::Coords(rect) if rect.len() == 4 => Some(rect.as_slice()),
+            _ => None,
+        })
+        .collect();
+    // The bars are drawn series by series, point by point: the order of the brief.
+    let values: Vec<f64> = brief.values().collect();
+    if bars.len() != values.len() || bars.len() < 2 {
+        return Finding::unproven("too few bars to compare their lengths with their values");
+    }
+    // Upright bars all stand on one line; lying ones are stacked above each other.
+    let feet: Vec<i64> = bars
+        .iter()
+        .zip(&values)
+        // A bar of zero hangs from the line, only so that it is seen.
+        .filter(|(_, value)| **value != 0.0)
+        .map(|(rect, value)| {
+            if *value < 0.0 {
+                rect[1]
+            } else {
+                rect[1] + rect[3]
+            }
+        })
+        .collect();
+    let upright = feet.iter().all(|foot| foot.abs_diff(feet[0]) <= 1);
+    let lengths: Vec<f64> = bars
+        .iter()
+        .map(|rect| (if upright { rect[3] } else { rect[2] }) as f64)
+        .collect();
+    let Some((longest, largest)) = lengths
+        .iter()
+        .zip(&values)
+        .map(|(length, value)| (*length, value.abs()))
+        .filter(|(_, value)| *value > 0.0)
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+    else {
+        return Finding::Pass;
+    };
+    for (length, value) in lengths.iter().zip(&values) {
+        // Marks are whole pixels, and the smallest bar is two pixels long so that it is seen.
+        let expected = (value.abs() / largest * longest).max(2.0);
+        if (length - expected).abs() > 2.0 {
+            return Finding::Faults(vec![Fault::new(
+                format!(
+                    "the bar of {value} is {length:.0} px long and would be {expected:.0} px if the bars began at zero"
+                ),
+                "let the bars of a chart without axis numbers begin at zero",
+            )]);
+        }
+    }
+    Finding::Pass
+}
+
 fn check_zero_baseline(made: &Made, make: &Asked<'_>) -> Finding {
     if make.order.kind != KIND_CHART {
         return Finding::Pass;
+    }
+    if let Ok(brief) = ChartBrief::from_map(&make.order.brief)
+        && brief.bare_value_axis()
+    {
+        return check_bars_begin_at_zero(&made.marks, &brief);
     }
     let Ok(svg) = svg_output(&made.outputs) else {
         return Finding::unproven("no SVG output to measure baseline");

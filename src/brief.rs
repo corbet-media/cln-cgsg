@@ -33,6 +33,16 @@ pub enum BarOrientation {
     Horizontal,
 }
 
+/// What the axis of the values shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum ValueAxis {
+    /// Numbers, with the ticks and grid lines the description asks for.
+    Numbers,
+    /// No numbers, and so no ticks or grid lines either: each bar carries its own value.
+    Bare,
+}
+
 /// X-axis value: either a category/time label or a numeric coordinate.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
@@ -44,11 +54,22 @@ pub enum ChartX {
 /// One data point inside a chart series.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(extend("required" = ["x", "y"]))]
 pub struct ChartPoint {
     pub x: ChartX,
-    pub y: f64,
+    /// The value. `null` says that there is none: the category of a bar chart keeps its place and its name, and nothing stands over it.
+    // Without `with`, serde would read a point that says nothing about `y` like one that says `null`.
+    #[serde(deserialize_with = "value_or_null")]
+    pub y: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
+}
+
+fn value_or_null<'de, D>(from: D) -> std::result::Result<Option<f64>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Option::deserialize(from)
 }
 
 /// One named series in a chart.
@@ -105,6 +126,9 @@ pub struct ChartBrief {
     /// True when category order is meaningful (time, steps, sizes) and horizontal bars must not sort biggest-first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ordered: Option<bool>,
+    /// `bare` leaves the numbers and grid lines of the value axis out of a bar chart, since each bar carries its own value (`numbers` otherwise).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value_axis: Option<ValueAxis>,
     pub rights: BriefRights,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alt: Option<String>,
@@ -131,6 +155,13 @@ impl ChartBrief {
                 "orientation {raw_ori:?} is not supported; write auto, vertical, or horizontal"
             ));
         }
+        if let Some(raw_axis) = map.get("valueAxis").and_then(Value::as_str)
+            && !matches!(raw_axis, "numbers" | "bare")
+        {
+            pre_faults.push(format!(
+                "valueAxis {raw_axis:?} is not supported; write numbers or bare"
+            ));
+        }
         check_unknown_keys(
             map,
             &[
@@ -147,6 +178,7 @@ impl ChartBrief {
                 "annotations",
                 "orientation",
                 "ordered",
+                "valueAxis",
                 "rights",
                 "alt",
                 "narrowestWidth",
@@ -167,6 +199,18 @@ impl ChartBrief {
         self.check_with_extra(Vec::new())
     }
 
+    /// Every value there is, series by series and point by point.
+    pub fn values(&self) -> impl Iterator<Item = f64> + '_ {
+        self.series
+            .iter()
+            .flat_map(|series| series.points.iter().filter_map(|point| point.y))
+    }
+
+    /// Whether the value axis goes without numbers and grid lines.
+    pub fn bare_value_axis(&self) -> bool {
+        self.value_axis == Some(ValueAxis::Bare)
+    }
+
     fn check_with_extra(&self, mut faults: Vec<String>) -> Result<()> {
         if self.title.trim().is_empty() {
             faults.push("title: must not be blank".to_owned());
@@ -177,6 +221,13 @@ impl ChartBrief {
         if self.chart != ChartKind::Bar && self.orientation == Some(BarOrientation::Horizontal) {
             faults.push(
                 "orientation \"horizontal\" applies only to bar charts; omit it or use chart \"bar\""
+                    .to_owned(),
+            );
+        }
+        // A line or an area writes no value at its points, so nothing would be left to read.
+        if self.chart != ChartKind::Bar && self.bare_value_axis() {
+            faults.push(
+                "valueAxis \"bare\" applies only to bar charts; omit it or use chart \"bar\""
                     .to_owned(),
             );
         }
@@ -198,10 +249,19 @@ impl ChartBrief {
             }
             let mut seen_cats = BTreeSet::new();
             for (pi, p) in s.points.iter().enumerate() {
-                if !p.y.is_finite() {
-                    faults.push(format!(
+                match p.y {
+                    Some(y) if y.is_finite() => {}
+                    Some(_) => faults.push(format!(
                         "series[{si}].points[{pi}].y: must be a finite number"
-                    ));
+                    )),
+                    // A line would run on to the next point and hide that one is missing.
+                    None if self.chart != ChartKind::Bar => faults.push(format!(
+                        "series[{si}].points[{pi}].y: only a bar chart can show that a value is missing; leave the point out"
+                    )),
+                    None if p.label.is_some() => faults.push(format!(
+                        "series[{si}].points[{pi}].label: there is no value to write it at"
+                    )),
+                    None => {}
                 }
                 match &p.x {
                     ChartX::Number(n) => {
@@ -238,6 +298,9 @@ impl ChartBrief {
                     }
                 }
             }
+        }
+        if !self.series.is_empty() && self.values().next().is_none() {
+            faults.push("series: every value is missing, so there is nothing to draw".to_owned());
         }
         for (ai, ann) in self.annotations.iter().enumerate() {
             if !ann.y.is_finite() {
@@ -1153,13 +1216,11 @@ fn collect_chart_raw_faults(map: &Map<String, Value>, faults: &mut Vec<String>) 
                                     "series[{si}].points[{pi}].x: scatter requires numeric x values; use chart \"bar\" or \"line\" for category labels"
                                 ));
                             }
-                            if !p
-                                .get("y")
-                                .and_then(Value::as_f64)
-                                .is_some_and(f64::is_finite)
-                            {
+                            if !p.get("y").is_some_and(|y| {
+                                y.is_null() || y.as_f64().is_some_and(f64::is_finite)
+                            }) {
                                 faults.push(format!(
-                                    "series[{si}].points[{pi}].y: must be a finite number"
+                                    "series[{si}].points[{pi}].y: must be a finite number, or null where there is none"
                                 ));
                             }
                         }

@@ -86,6 +86,11 @@ impl Rect {
     }
 }
 
+/// Margin of a label on each side of its text.
+const LABEL_PAD_X: f64 = 7.0;
+/// Margin of a label above and below its text.
+const LABEL_PAD_Y: f64 = 4.0;
+
 /// A clear PNG that lies exactly over the picture it was drawn for.
 pub struct Layer {
     pub png: Vec<u8>,
@@ -813,6 +818,13 @@ impl<'a> SvgBuilder<'a> {
         );
     }
 
+    /// Width and height that a label takes, its margin included.
+    pub fn label_size(&self, fonts: &FontSet, text: &str, size: f64, weight: u16) -> (f64, f64) {
+        let weight = fonts.snap_weight(&self.body_family, weight);
+        let m = fonts.measure(text, &self.body_family, size, weight, 0.0);
+        (m.width + 2.0 * LABEL_PAD_X, m.height + 2.0 * LABEL_PAD_Y)
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn label_svg(
         &self,
@@ -873,20 +885,13 @@ impl<'a> SvgBuilder<'a> {
         bare_bg: Option<Rgba>,
     ) -> (String, Rect) {
         let weight = fonts.snap_weight(&self.body_family, weight);
-        let m = fonts.measure(text, &self.body_family, size, weight, 0.0);
-        let pad_x = 7.0;
-        let pad_y = 4.0;
+        let (box_w, box_h) = self.label_size(fonts, text, size, weight);
         let bx = match anchor {
-            "middle" => x - 0.5 * m.width - pad_x,
-            "end" => x - m.width - pad_x,
-            _ => x - pad_x,
+            "middle" => x - 0.5 * box_w,
+            "end" => x - box_w + LABEL_PAD_X,
+            _ => x - LABEL_PAD_X,
         };
-        let box_rect = Rect::new(
-            bx,
-            y_center - 0.5 * m.height - pad_y,
-            m.width + 2.0 * pad_x,
-            m.height + 2.0 * pad_y,
-        );
+        let box_rect = Rect::new(bx, y_center - 0.5 * box_h, box_w, box_h);
         let baseline_y = y_center + 0.35 * size;
         let mut out = String::new();
         let fg_field = if fg.hex() == self.style.ink_muted.hex() {

@@ -109,7 +109,61 @@ pub(crate) fn resolve_chart_series_style(
             )));
         }
     }
+    if brief.bare_value_axis() && active.zero_baseline == ZeroBaseline::DataRange {
+        adjs.push(ColourAdjustment {
+            category: "graphic".to_owned(),
+            field: "zero-baseline".to_owned(),
+            requested: "data-range".to_owned(),
+            rendered: "always".to_owned(),
+            reason: "without numbers on the axis nothing tells the reader where the bars begin, so they begin at zero".to_owned(),
+        });
+    }
     Ok((active, colors, adjs))
+}
+
+/// On a bare value axis the values at the bars are all the reader has, so a look that writes none
+/// there cannot draw it.
+fn refuse_bare_axis_without_values(brief: &ChartBrief, style: &ResolvedStyle) -> Result<()> {
+    if brief.bare_value_axis()
+        && matches!(
+            style.label_placement,
+            LabelPlacement::Legend | LabelPlacement::None
+        )
+    {
+        return Err(Refusal::invalid(
+            "valueAxis \"bare\" needs the values at the bars, and graphic.label-placement writes none there; omit valueAxis or use a description with direct labels",
+        ));
+    }
+    Ok(())
+}
+
+/// Whether the value written in `at` is not covered by one that is there already. With numbers on
+/// the axis a bar can be read against them without its value; on a bare axis the value would be
+/// lost, so there one that is covered, or cut at the edge of the picture, refuses the chart.
+fn value_has_room(
+    brief: &ChartBrief,
+    value: &str,
+    at: Rect,
+    others: &[Rect],
+    canvas_w: f64,
+) -> Result<bool> {
+    let free = !others.iter().any(|other| other.intersects(at));
+    let cut = at.x < 0.0 || at.right() > canvas_w;
+    if brief.bare_value_axis() && (!free || cut) {
+        return Err(Refusal::invalid(format!(
+            "the value {value:?} has no room at its bar, and valueAxis \"bare\" leaves no other place to read it; omit valueAxis, write shorter labels, or use orientation \"horizontal\""
+        )));
+    }
+    Ok(free)
+}
+
+/// The gap around the bars of one category, the gap between them, and the width of one bar.
+fn bar_widths(cat_slot: f64, n_series: usize, element_gap: f64) -> (f64, f64, f64) {
+    let outer_gap = (cat_slot * 0.24).max(element_gap.min(cat_slot * 0.4));
+    let inner_gap = if n_series > 1 { 3.0 } else { 0.0 };
+    let bar_w =
+        ((cat_slot - outer_gap - inner_gap * (n_series - 1) as f64) / n_series as f64).max(4.0);
+    (outer_gap, inner_gap, bar_w)
 }
 
 fn chart_min_font(style: &ResolvedStyle) -> f64 {
@@ -176,7 +230,10 @@ pub(crate) fn adapt_chart_for_narrowest(
     Ok(adapted)
 }
 
+/// Draws the chart, or refuses what [`ChartBrief::check`] refuses: a brief filled by a program and
+/// not read from an order comes here unchecked.
 pub fn render(brief: &ChartBrief, style: &ResolvedStyle, fonts: &FontSet) -> Result<Rendered> {
+    brief.check()?;
     let adapted = adapt_chart_for_narrowest(brief, style, fonts)?;
     let mut out = render_inner(brief, &adapted.style, fonts, false)?;
     for adj in adapted.adjustments {
@@ -197,6 +254,8 @@ fn render_inner(
     fonts: &FontSet,
     width_only: bool,
 ) -> Result<Rendered> {
+    refuse_bare_axis_without_values(brief, style)?;
+    let bare_axis = brief.bare_value_axis();
     let canvas_w = style.canvas_width.max(360.0);
     let pad = style.padding;
     let explicit_subtitle = brief.subtitle.as_deref().filter(|s| !s.trim().is_empty());
@@ -243,16 +302,14 @@ fn render_inner(
     // Compute Y domain honoring zero-baseline.
     let mut y_min = f64::INFINITY;
     let mut y_max = f64::NEG_INFINITY;
-    for s in &brief.series {
-        for p in &s.points {
-            y_min = y_min.min(p.y);
-            y_max = y_max.max(p.y);
-        }
+    for y in brief.values() {
+        y_min = y_min.min(y);
+        y_max = y_max.max(y);
     }
     let force_zero = match style.zero_baseline {
         ZeroBaseline::Always => true,
         ZeroBaseline::AlwaysForLength => matches!(brief.chart, ChartKind::Bar | ChartKind::Area),
-        ZeroBaseline::DataRange => false,
+        ZeroBaseline::DataRange => bare_axis,
     };
     if force_zero {
         y_min = y_min.min(0.0);
@@ -261,7 +318,11 @@ fn render_inner(
     if (y_max - y_min).abs() < 1e-9 {
         y_max = y_min + 1.0;
     }
-    let (y_lo, y_hi, y_ticks) = nice_ticks(y_min, y_max, 5, force_zero);
+    let (y_lo, y_hi, mut y_ticks) = nice_ticks(y_min, y_max, 5, force_zero);
+    if bare_axis {
+        // Numbers, tick marks and grid lines are all drawn from this list.
+        y_ticks.clear();
+    }
 
     let numeric_x_mode = brief.chart == ChartKind::Scatter
         || (matches!(brief.chart, ChartKind::Line | ChartKind::Area)
@@ -297,9 +358,9 @@ fn render_inner(
             .chain(x_num_ticks.iter())
             .map(|v| v.abs())
             .fold(0.0_f64, f64::max);
+        max_abs = brief.values().fold(max_abs, |max, y| max.max(y.abs()));
         for s in &brief.series {
             for p in &s.points {
-                max_abs = max_abs.max(p.y.abs());
                 if let ChartX::Number(xv) = p.x {
                     max_abs = max_abs.max(xv.abs());
                 }
@@ -328,7 +389,7 @@ fn render_inner(
             let nw = fonts.snap_weight(&nf, 400);
             fonts.measure(l, &nf, tick_sz, nw, 0.0).width
         })
-        .fold(24.0_f64, f64::max);
+        .fold(if bare_axis { 0.0 } else { 24.0_f64 }, f64::max);
 
     let y_axis_title_w = if brief.y_label.is_some() || brief.unit.is_some() {
         tick_sz * 2.0
@@ -350,10 +411,7 @@ fn render_inner(
         0.0
     };
     let has_negative_bars = brief.chart == ChartKind::Bar
-        && brief
-            .series
-            .iter()
-            .any(|s| s.points.iter().any(|p| p.y < 0.0))
+        && brief.values().any(|y| y < 0.0)
         && matches!(
             style.label_placement,
             LabelPlacement::Direct | LabelPlacement::Mixed | LabelPlacement::Callout
@@ -467,8 +525,11 @@ fn render_inner(
             Some(BarOrientation::Horizontal) => true,
             Some(BarOrientation::Vertical) => false,
             None | Some(BarOrientation::Auto) => {
-                let base_plot_w = (canvas_w - est_non_plot_w).max(120.0);
-                n_cat_est > 1 && max_cat_w + 10.0 > base_plot_w / n_cat_est as f64
+                let slot = (canvas_w - est_non_plot_w).max(120.0) / n_cat_est as f64;
+                n_cat_est > 1
+                    && (max_cat_w + 10.0 > slot
+                        || (bare_axis
+                            && !values_fit_beside_each_other(brief, style, fonts, &probe, slot)))
             }
         }
     } else {
@@ -1177,11 +1238,7 @@ fn render_inner(
             let n_cats = categories.len().max(1);
             let n_series = brief.series.len().max(1);
             let cat_slot = plot.w / n_cats as f64;
-            let outer_gap = (cat_slot * 0.24).max(style.element_gap.min(cat_slot * 0.4));
-            let inner_gap = if n_series > 1 { 3.0 } else { 0.0 };
-            let bar_w = ((cat_slot - outer_gap - inner_gap * (n_series - 1) as f64)
-                / n_series as f64)
-                .max(4.0);
+            let (outer_gap, inner_gap, bar_w) = bar_widths(cat_slot, n_series, style.element_gap);
             let rx = style.radius.min(bar_w * 0.4);
 
             let mut seen_bar_marks = std::collections::BTreeSet::new();
@@ -1207,6 +1264,7 @@ fn render_inner(
                 let mut ser_max_y = f64::NEG_INFINITY;
 
                 for (pi, p) in ser.points.iter().enumerate() {
+                    let Some(y) = p.y else { continue };
                     let cat = match &p.x {
                         ChartX::Label(l) => l.clone(),
                         ChartX::Number(n) => style.written(*n),
@@ -1214,7 +1272,7 @@ fn render_inner(
                     let ci = categories.iter().position(|c| c == &cat).unwrap_or(0);
                     let group_start = plot.x + ci as f64 * cat_slot + 0.5 * outer_gap;
                     let bx = b.snap(group_start + si as f64 * (bar_w + inner_gap));
-                    let py = y_to_px(p.y);
+                    let py = y_to_px(y);
                     let by = py.min(zero_y);
                     let bh = (zero_y - py).abs().max(2.0);
                     let is_hl = !brief.highlight_x.is_empty() && brief.highlight_x.contains(&cat);
@@ -1317,14 +1375,14 @@ fn render_inner(
                         seen_bar_marks.insert(indexed.clone());
                         indexed
                     };
-                    b.add_mark(bar_mark_id, bar_rect, Some(style.written(p.y)));
+                    b.add_mark(bar_mark_id, bar_rect, Some(style.written(y)));
 
                     if matches!(
                         style.label_placement,
                         LabelPlacement::Direct | LabelPlacement::Mixed | LabelPlacement::Callout
                     ) {
-                        let lbl_txt = format_point_label(p.label.as_deref(), p.y, style);
-                        let is_neg = p.y < 0.0;
+                        let lbl_txt = format_point_label(p.label.as_deref(), y, style);
+                        let is_neg = y < 0.0;
                         let callout_extra = if style.label_placement == LabelPlacement::Callout {
                             10.0
                         } else {
@@ -1353,7 +1411,7 @@ fn render_inner(
                             style.ink,
                             backing,
                         );
-                        if !placed_labels.iter().any(|pl| pl.intersects(lbox)) {
+                        if value_has_room(brief, &lbl_txt, lbox, &placed_labels, b.width)? {
                             if style.label_placement == LabelPlacement::Callout {
                                 let anchor_y = if is_neg {
                                     bar_rect.bottom()
@@ -1404,7 +1462,7 @@ fn render_inner(
                 .map(|ser| {
                     ser.points
                         .iter()
-                        .map(|p| [x_to_px(&p.x), y_to_px(p.y)])
+                        .filter_map(|p| Some([x_to_px(&p.x), y_to_px(p.y?)]))
                         .collect()
                 })
                 .collect();
@@ -1474,7 +1532,9 @@ fn render_inner(
                 let _ = write!(sg, r#"<path d="{d_line}"{attrs}/>"#);
 
                 for (pi, p) in ser.points.iter().enumerate() {
-                    let [px, py] = pts[pi];
+                    let (Some(y), Some(&[px, py])) = (p.y, pts.get(pi)) else {
+                        continue;
+                    };
                     let draw_marker = match style.point_markers {
                         PointMarkers::None => false,
                         PointMarkers::All => true,
@@ -1488,11 +1548,11 @@ fn render_inner(
                     let formatted_lbl = p
                         .label
                         .as_deref()
-                        .map(|raw| format_point_label(Some(raw), p.y, style));
+                        .map(|raw| format_point_label(Some(raw), y, style));
                     b.add_mark(
                         format!("point.{}.{}", ser.name, pi),
                         Rect::new(px - 4.0, py - 4.0, 8.0, 8.0),
-                        formatted_lbl.clone().or_else(|| Some(style.written(p.y))),
+                        formatted_lbl.clone().or_else(|| Some(style.written(y))),
                     );
                     if let Some(plbl) = formatted_lbl.as_deref()
                         && style.label_placement != LabelPlacement::None
@@ -1654,8 +1714,9 @@ fn render_inner(
                 let mut ser_min_y = f64::INFINITY;
                 let mut ser_max_y = f64::NEG_INFINITY;
                 for (pi, p) in ser.points.iter().enumerate() {
+                    let Some(y) = p.y else { continue };
                     let px = x_to_px(&p.x);
-                    let py = y_to_px(p.y);
+                    let py = y_to_px(y);
                     let halo_id = b.next_aux_id("cgsg-halo");
                     sg.push_str(&point_symbol(px, py, 5.2, si, col, bg_ref, &halo_id));
                     ser_min_x = ser_min_x.min(px - 5.2);
@@ -1665,11 +1726,11 @@ fn render_inner(
                     let formatted_lbl = p
                         .label
                         .as_deref()
-                        .map(|raw| format_point_label(Some(raw), p.y, style));
+                        .map(|raw| format_point_label(Some(raw), y, style));
                     b.add_mark(
                         format!("point.{}.{}", ser.name, pi),
                         Rect::new(px - 5.0, py - 5.0, 10.0, 10.0),
-                        formatted_lbl.clone().or_else(|| Some(style.written(p.y))),
+                        formatted_lbl.clone().or_else(|| Some(style.written(y))),
                     );
                     if let Some(plbl) = formatted_lbl.as_deref()
                         && style.label_placement != LabelPlacement::None
@@ -2218,6 +2279,29 @@ fn horizontal_legend_rows(
     rows
 }
 
+/// Whether the values above upright bars fit beside each other, `slot` being the width that one
+/// category has.
+fn values_fit_beside_each_other(
+    brief: &ChartBrief,
+    style: &ResolvedStyle,
+    fonts: &FontSet,
+    probe: &SvgBuilder<'_>,
+    slot: f64,
+) -> bool {
+    let n_series = brief.series.len().max(1);
+    let (outer_gap, inner_gap, bar_w) = bar_widths(slot, n_series, style.element_gap);
+    // One series: from bar to bar is a whole category. Several: the next bar stands right beside.
+    let apart = bar_w + if n_series > 1 { inner_gap } else { outer_gap };
+    brief.series.iter().flat_map(|s| &s.points).all(|p| {
+        let Some(y) = p.y else { return true };
+        let text = format_point_label(p.label.as_deref(), y, style);
+        probe
+            .label_size(fonts, &text, style.small_size().max(10.5), 600)
+            .0
+            <= apart
+    })
+}
+
 fn format_point_label(raw: Option<&str>, y: f64, style: &ResolvedStyle) -> String {
     let Some(s) = raw.map(str::trim).filter(|s| !s.is_empty()) else {
         return style.written(y);
@@ -2400,10 +2484,12 @@ fn render_horizontal_bar_chart(
                 ChartX::Label(l) => l.clone(),
                 ChartX::Number(n) => style.written(*n),
             };
+            // What has no value anywhere comes last where the biggest comes first.
+            let y = p.y.unwrap_or(f64::NEG_INFINITY);
             if let Some(slot) = raw_cats.iter_mut().find(|(_, c, _)| c == &lbl) {
-                slot.2 = slot.2.max(p.y);
+                slot.2 = slot.2.max(y);
             } else {
-                raw_cats.push((raw_cats.len(), lbl, p.y));
+                raw_cats.push((raw_cats.len(), lbl, y));
             }
         }
     }
@@ -2487,13 +2573,14 @@ fn render_horizontal_bar_chart(
     if show_bar_labels {
         for ser in &brief.series {
             for p in &ser.points {
-                let lbl_txt = format_point_label(p.label.as_deref(), p.y, style);
+                let Some(y) = p.y else { continue };
+                let lbl_txt = format_point_label(p.label.as_deref(), y, style);
                 let lw = fonts
                     .measure(&lbl_txt, &probe.body_family, tick_sz, val_lbl_w, 0.0)
                     .width
                     + 18.0
                     + callout_extra;
-                if p.y < 0.0 {
+                if y < 0.0 {
                     left_neg_bar_lbl_pad = left_neg_bar_lbl_pad.max(lw);
                 } else {
                     right_bar_lbl_pad = right_bar_lbl_pad.max(lw);
@@ -2504,12 +2591,19 @@ fn render_horizontal_bar_chart(
 
     let n_series = brief.series.len().max(1);
     let n_cats = categories.len().max(1);
-    let bar_h = if n_series == 1 {
+    let bar_h: f64 = if n_series == 1 {
         26.0
     } else if n_series <= 3 {
         18.0
     } else {
         14.0
+    };
+    // The values stand one below the other, so on a bare axis a bar is as thick as its value's line:
+    // every value must find its place there.
+    let bar_h = if brief.bare_value_axis() {
+        bar_h.max(probe.label_size(fonts, "Ag", tick_sz, 600).1)
+    } else {
+        bar_h
     };
     let inner_gap = if n_series > 1 { 3.0 } else { 0.0 };
     let bars_band_h = n_series as f64 * bar_h + (n_series - 1) as f64 * inner_gap;
@@ -2558,7 +2652,11 @@ fn render_horizontal_bar_chart(
         .as_deref()
         .or(brief.unit.as_deref())
         .or(brief.x_label.as_deref());
-    let x_tick_h = tick_sz * 1.5 + 16.0;
+    let x_tick_h = if val_ticks.is_empty() {
+        8.0
+    } else {
+        tick_sz * 1.5 + 16.0
+    };
     let x_axis_title_h = if val_axis_label.is_some() {
         tick_sz * 1.7
     } else {
@@ -2761,7 +2859,17 @@ fn render_horizontal_bar_chart(
     );
     let zero_x = val_to_px(0.0_f64.clamp(y_lo, y_hi));
     let neg_span = y_lo < 0.0 && y_hi >= 0.0;
-    for sp in &style.spines {
+    let mut spines: Vec<&str> = style.spines.iter().map(String::as_str).collect();
+    if brief.bare_value_axis() && !spines.contains(&"top") {
+        // The line below lying bars belongs to the numbers, and there are none: it is drawn where
+        // the bars begin instead, as it is under upright ones. A frame of all sides stays whole.
+        spines.retain(|sp| !matches!(*sp, "bottom" | "left"));
+        if style.spines.iter().any(|sp| sp == "bottom" || sp == "left") {
+            spines.push("left");
+        }
+    }
+    let base_line_drawn = spines.contains(&"left");
+    for sp in spines {
         if sp == "left" && neg_span {
             let _ = write!(
                 axes_g,
@@ -2772,7 +2880,7 @@ fn render_horizontal_bar_chart(
             );
             continue;
         }
-        let (x1, y1, x2, y2) = match sp.as_str() {
+        let (x1, y1, x2, y2) = match sp {
             "bottom" => (plot.x, plot.bottom(), plot.right(), plot.bottom()),
             "left" => (plot.x, plot.y, plot.x, plot.bottom()),
             "top" => (plot.x, plot.y, plot.right(), plot.y),
@@ -2785,7 +2893,7 @@ fn render_horizontal_bar_chart(
             spine_col.hex()
         );
     }
-    if neg_span && !style.spines.iter().any(|sp| sp == "left") {
+    if neg_span && !base_line_drawn {
         let _ = write!(
             axes_g,
             r#"<line id="cgsg-zero-line" x1="{zero_x:.2}" y1="{:.2}" x2="{zero_x:.2}" y2="{:.2}" stroke="{}" stroke-width="1.2"/>"#,
@@ -2912,6 +3020,7 @@ fn render_horizontal_bar_chart(
         let mut ser_max_y = f64::NEG_INFINITY;
 
         for (pi, p) in ser.points.iter().enumerate() {
+            let Some(y) = p.y else { continue };
             let cat = match &p.x {
                 ChartX::Label(l) => l.clone(),
                 ChartX::Number(n) => style.written(*n),
@@ -2919,7 +3028,7 @@ fn render_horizontal_bar_chart(
             let ci = categories.iter().position(|c| c == &cat).unwrap_or(0);
             let group_top = cat_cy(ci) - 0.5 * bars_band_h;
             let by = b.snap(group_top + si as f64 * (bar_h + inner_gap));
-            let px = val_to_px(p.y);
+            let px = val_to_px(y);
             let bx = px.min(zero_x);
             let bw = (px - zero_x).abs().max(2.0);
             let is_hl = !brief.highlight_x.is_empty() && brief.highlight_x.contains(&cat);
@@ -3016,11 +3125,11 @@ fn render_horizontal_bar_chart(
                 seen_bar_marks.insert(indexed.clone());
                 indexed
             };
-            b.add_mark(bar_mark_id, bar_rect, Some(style.written(p.y)));
+            b.add_mark(bar_mark_id, bar_rect, Some(style.written(y)));
 
             if show_bar_labels {
-                let lbl_txt = format_point_label(p.label.as_deref(), p.y, style);
-                let is_neg = p.y < 0.0;
+                let lbl_txt = format_point_label(p.label.as_deref(), y, style);
+                let is_neg = y < 0.0;
                 let anchor = if is_neg { "end" } else { "start" };
                 let gap_x = 8.0 + callout_extra;
                 let lx = if is_neg {
@@ -3039,7 +3148,7 @@ fn render_horizontal_bar_chart(
                 let (lsvg, lbox) = b.label_svg(
                     fonts, &lbl_txt, lx, ly, anchor, tick_sz, 600, style.ink, backing,
                 );
-                if !placed_labels.iter().any(|pl| pl.intersects(lbox)) {
+                if value_has_room(brief, &lbl_txt, lbox, &placed_labels, b.width)? {
                     if style.label_placement == LabelPlacement::Callout {
                         let ax = if is_neg { bar_rect.x } else { bar_rect.right() };
                         let ex = if is_neg { lbox.right() } else { lbox.x };

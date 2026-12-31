@@ -96,8 +96,12 @@
           "$ref": "#/$defs/ChartX"
         },
         "y": {
+          "description": "The value. `null` says that there is none: the category of a bar chart keeps its place and its name, and nothing stands over it.",
           "format": "double",
-          "type": "number"
+          "type": [
+            "number",
+            "null"
+          ]
         }
       },
       "required": [
@@ -144,6 +148,21 @@
         }
       ],
       "description": "X-axis value: either a category/time label or a numeric coordinate."
+    },
+    "ValueAxis": {
+      "description": "What the axis of the values shows.",
+      "oneOf": [
+        {
+          "const": "numbers",
+          "description": "Numbers, with the ticks and grid lines the description asks for.",
+          "type": "string"
+        },
+        {
+          "const": "bare",
+          "description": "No numbers, and so no ticks or grid lines either: each bar carries its own value.",
+          "type": "string"
+        }
+      ]
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -278,6 +297,17 @@
         "string",
         "null"
       ]
+    },
+    "valueAxis": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ValueAxis"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`bare` leaves the numbers and grid lines of the value axis out of a bar chart, since each bar carries its own value (`numbers` otherwise)."
     },
     "xLabel": {
       "type": [

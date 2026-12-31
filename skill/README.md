@@ -27,6 +27,8 @@ description: Make exact graphics (charts, diagrams, icons, cards, picture markup
 - Pass `cds` descriptions via `entries` (`{"graphic": "...", "look": "...", "tone": "..."}`). Without entries, `cgsg` uses `cgsg-neutral-light`.
 - Unknown fields or unsupported features (e.g. `chart: "pie"`, pixel coordinates in charts/diagrams, coordinates past `grid` or `0..=1000`) are refused listing all faults at once with what to write instead.
 - Bar charts with long or many category names automatically flip to horizontal (`orientation`: `auto` | `vertical` | `horizontal`), sorted biggest-first unless points follow a meaningful sequence such as time, steps, or sizes (`ordered`: `true` to force input order).
+- Where each bar carries its own value, `"valueAxis": "bare"` leaves the numbers and grid lines of the value axis out. The bars then begin at zero, and lie down when their values are too wide to stand beside each other.
+- A category without a value takes `"y": null` in a bar chart: it keeps its place and its name, and no bar of zero stands there.
 - Set `"narrowestWidth"` (`120..=4096`) when mobile readability matters so layout/type adapts to stay >= 9 px or refuses naming the smallest serviceable width; omit it when unpinned (`g.phone_text` reports the readable threshold as unproven).
 - Set `"rough": true` for fast wireframe/plain-shape placement with complete `marks`.
 - Faces come with the design: a font among `order.inputs` wins over the look's; a family without a file is replaced and told in `adjustments`. Where the brand keeps a logo file, a card shows it at its foot, right of the source.
