@@ -1,0 +1,32 @@
+# Copyright (c) 2026 Imaginative Prompting (MIT).
+contract = 1
+about = "Aged parchment, dark ink, brass gold, blood crimson, and mixed-case blackletter typography for quiet gothic game overlays."
+state = "draft"
+
+[fields]
+character = ["gothic", "parchment", "sharp", "restrained"]
+signature = "Sharp unrounded lines over warm parchment (#D8C7A0) and soot ink (#1A1410) paired with mixed-case blackletter titles, brass gold, and blood crimson."
+never = ["rounded web buttons", "all-caps blackletter", "blue links", "emoji", "orange text on orange ground"]
+polarity = "light"
+ground = "#d8c7a0"
+surface = "#cbb88f"
+surface-alt = "#e7decb"
+ink = "#1a1410"
+ink-muted = "#4d4132"
+accent = "#c8923e"
+accent-ink = "#1a1410"
+border = "#6b573b"
+palette = ["#c8923e", "#8c1a1c", "#d8c7a0"]
+danger = "#8c1a1c"
+display-face = ["Grenze Gotisch", "EB Garamond", "serif"]
+body-face = ["IM Fell English", "EB Garamond", "serif"]
+type-base = 16
+weight-display = 600
+weight-body = 400
+line-height = 1.4
+radius = 0
+border-width = 1
+border-style = "solid"
+pattern = "none"
+elevation = "flat"
+space-base = 4

@@ -1,0 +1,58 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-000000000209",
+  "kind": "graphic.chart",
+  "brief": {
+    "chart": "bar",
+    "title": "Median parse latency fell across every payload size",
+    "takeaway": "New scanner cuts 10 MB files by 62%",
+    "yLabel": "ms",
+    "narrowestWidth": 360,
+    "series": [
+      {
+        "name": "Before",
+        "points": [
+          {
+            "x": "10 KB",
+            "y": 14
+          },
+          {
+            "x": "1 MB",
+            "y": 98
+          },
+          {
+            "x": "10 MB",
+            "y": 620
+          }
+        ]
+      },
+      {
+        "name": "After",
+        "highlight": true,
+        "points": [
+          {
+            "x": "10 KB",
+            "y": 7
+          },
+          {
+            "x": "1 MB",
+            "y": 38
+          },
+          {
+            "x": "10 MB",
+            "y": 235
+          }
+        ]
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

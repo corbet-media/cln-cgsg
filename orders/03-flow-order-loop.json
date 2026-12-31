@@ -1,0 +1,116 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-000000000203",
+  "kind": "graphic.diagram",
+  "brief": {
+    "title": "How an order becomes a work",
+    "direction": "left-to-right",
+    "groups": [
+      {
+        "id": "in",
+        "label": "What goes in"
+      },
+      {
+        "id": "check",
+        "label": "Checked by"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "order",
+        "label": "Order in your words",
+        "group": "in"
+      },
+      {
+        "id": "cds",
+        "label": "Style guide",
+        "group": "in"
+      },
+      {
+        "id": "cai",
+        "label": "Profile rules",
+        "group": "in"
+      },
+      {
+        "id": "gen",
+        "label": "Generator",
+        "highlight": true
+      },
+      {
+        "id": "rough",
+        "label": "Rough draft"
+      },
+      {
+        "id": "code",
+        "label": "Code",
+        "group": "check"
+      },
+      {
+        "id": "critic",
+        "label": "Fresh critic",
+        "group": "check"
+      },
+      {
+        "id": "you",
+        "label": "Review"
+      },
+      {
+        "id": "work",
+        "label": "Accepted work"
+      }
+    ],
+    "edges": [
+      {
+        "from": "order",
+        "to": "gen"
+      },
+      {
+        "from": "cds",
+        "to": "gen"
+      },
+      {
+        "from": "cai",
+        "to": "gen"
+      },
+      {
+        "from": "gen",
+        "to": "rough"
+      },
+      {
+        "from": "rough",
+        "to": "code"
+      },
+      {
+        "from": "rough",
+        "to": "critic"
+      },
+      {
+        "from": "code",
+        "to": "you"
+      },
+      {
+        "from": "critic",
+        "to": "you"
+      },
+      {
+        "from": "you",
+        "to": "work",
+        "label": "approve"
+      },
+      {
+        "from": "you",
+        "to": "gen",
+        "label": "revise"
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

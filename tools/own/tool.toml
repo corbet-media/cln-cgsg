@@ -1,0 +1,17 @@
+contract = 1
+name = "own"
+version = "0.1.3"
+license = "LGPL-3.0-only WITH LGPL-3.0-linking-exception"
+state = "ready"
+needs = []
+kinds = [
+  "graphic.chart",
+  "graphic.diagram",
+  "graphic.icon",
+  "graphic.card",
+  "graphic.markup",
+]
+
+[uses.further]
+
+[uses.less_far]

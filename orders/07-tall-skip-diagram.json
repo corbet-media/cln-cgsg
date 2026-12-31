@@ -1,0 +1,85 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-000000000207",
+  "kind": "graphic.diagram",
+  "brief": {
+    "title": "From recording to clip",
+    "direction": "top-to-bottom",
+    "narrowestWidth": 360,
+    "nodes": [
+      {
+        "id": "live",
+        "label": "Live session"
+      },
+      {
+        "id": "raw",
+        "label": "Raw recording",
+        "highlight": true
+      },
+      {
+        "id": "text",
+        "label": "Transcript"
+      },
+      {
+        "id": "sound",
+        "label": "Clean audio"
+      },
+      {
+        "id": "cut",
+        "label": "Cut list"
+      },
+      {
+        "id": "clip",
+        "label": "Final clip"
+      },
+      {
+        "id": "post",
+        "label": "Published"
+      }
+    ],
+    "edges": [
+      {
+        "from": "live",
+        "to": "raw"
+      },
+      {
+        "from": "raw",
+        "to": "text"
+      },
+      {
+        "from": "raw",
+        "to": "sound"
+      },
+      {
+        "from": "text",
+        "to": "cut"
+      },
+      {
+        "from": "sound",
+        "to": "cut"
+      },
+      {
+        "from": "raw",
+        "to": "clip",
+        "label": "picture"
+      },
+      {
+        "from": "cut",
+        "to": "clip"
+      },
+      {
+        "from": "clip",
+        "to": "post"
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

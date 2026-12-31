@@ -1,0 +1,396 @@
+{
+  "$defs": {
+    "BriefRights": {
+      "additionalProperties": false,
+      "description": "Rights carried into `CreationInfo.rights`, stated explicitly by whoever orders.",
+      "properties": {
+        "audience": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "holder": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "license": {
+          "description": "An SPDX licence expression.",
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "territories": {
+          "description": "ISO 3166-1 alpha-2 codes, or `001` for the world.",
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "holder",
+        "license",
+        "territories",
+        "audience"
+      ],
+      "type": "object"
+    },
+    "MarkupColor": {
+      "description": "Colour choice for `graphic.markup` items (including Okabe-Ito high-visibility swatches).",
+      "enum": [
+        "accent",
+        "yellow",
+        "blue",
+        "orange",
+        "pink",
+        "white",
+        "black",
+        "danger",
+        "success",
+        "warning",
+        "info"
+      ],
+      "type": "string"
+    },
+    "MarkupItem": {
+      "description": "Overlay item in `graphic.markup` using normalized `0..=1000` frame coordinates.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "color": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/MarkupColor"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "from": {
+              "items": {
+                "maximum": 1000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "id": {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "to": {
+              "items": {
+                "maximum": 1000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": {
+              "const": "arrow",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "from",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "color": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/MarkupColor"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "height": {
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "const": "frame",
+              "type": "string"
+            },
+            "width": {
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "x": {
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "y": {
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "x",
+            "y",
+            "width",
+            "height"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "items": {
+                "maximum": 1000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "color": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/MarkupColor"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "id": {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            "labelAt": {
+              "items": {
+                "maximum": 1000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "text": {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            "type": {
+              "const": "callout",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "at",
+            "labelAt",
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/TextAnchor"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "at": {
+              "items": {
+                "maximum": 1000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "color": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/MarkupColor"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "id": {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            "text": {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            "type": {
+              "const": "text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id",
+            "at",
+            "text"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "TextAnchor": {
+      "description": "Horizontal text anchor in `graphic.markup`.",
+      "enum": [
+        "start",
+        "middle",
+        "end"
+      ],
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Brief for `graphic.markup`.",
+  "examples": [
+    {
+      "items": [
+        {
+          "color": "orange",
+          "height": 220,
+          "id": "focus",
+          "label": "Joint",
+          "type": "frame",
+          "width": 320,
+          "x": 120,
+          "y": 140
+        },
+        {
+          "at": [
+            280,
+            250
+          ],
+          "color": "yellow",
+          "id": "note",
+          "labelAt": [
+            540,
+            200
+          ],
+          "text": "Inspect seam",
+          "type": "callout"
+        }
+      ],
+      "picture": "picture",
+      "rights": {
+        "audience": "general",
+        "holder": "House",
+        "license": "CC-BY-4.0",
+        "territories": [
+          "001"
+        ]
+      },
+      "title": "Highlighted defect"
+    }
+  ],
+  "properties": {
+    "alt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/MarkupItem"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "narrowestWidth": {
+      "format": "uint32",
+      "maximum": 4096,
+      "minimum": 120,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "picture": {
+      "description": "Input role in `order.inputs` holding the picture to mark up (defaults to `\"picture\"` or sole image input).",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rights": {
+      "$ref": "#/$defs/BriefRights"
+    },
+    "title": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "items",
+    "rights"
+  ],
+  "title": "MarkupBrief",
+  "type": "object"
+}

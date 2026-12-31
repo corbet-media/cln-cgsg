@@ -1,0 +1,268 @@
+{
+  "$defs": {
+    "BriefRights": {
+      "additionalProperties": false,
+      "description": "Rights carried into `CreationInfo.rights`, stated explicitly by whoever orders.",
+      "properties": {
+        "audience": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "holder": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "license": {
+          "description": "An SPDX licence expression.",
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "territories": {
+          "description": "ISO 3166-1 alpha-2 codes, or `001` for the world.",
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "holder",
+        "license",
+        "territories",
+        "audience"
+      ],
+      "type": "object"
+    },
+    "DiagramEdge": {
+      "additionalProperties": false,
+      "description": "Directed edge between two diagram nodes.",
+      "properties": {
+        "dashed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "from": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "to": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
+    "DiagramGroup": {
+      "additionalProperties": false,
+      "description": "Named group container in `graphic.diagram`.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "type": "object"
+    },
+    "DiagramNode": {
+      "additionalProperties": false,
+      "description": "Node box in `graphic.diagram`.",
+      "properties": {
+        "group": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "highlight": {
+          "default": false,
+          "type": "boolean"
+        },
+        "id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "shape": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DiagramNodeShape"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "type": "object"
+    },
+    "DiagramNodeShape": {
+      "description": "Node shape in `graphic.diagram`.",
+      "enum": [
+        "rectangle",
+        "pill",
+        "circle",
+        "diamond",
+        "plain-label"
+      ],
+      "type": "string"
+    },
+    "FlowDirection": {
+      "description": "Flow direction for `graphic.diagram`.",
+      "enum": [
+        "left-to-right",
+        "top-to-bottom",
+        "right-to-left",
+        "bottom-to-top"
+      ],
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Brief for `graphic.diagram`.",
+  "examples": [
+    {
+      "direction": "left-to-right",
+      "edges": [
+        {
+          "from": "order",
+          "label": "validate",
+          "to": "kit"
+        },
+        {
+          "from": "kit",
+          "to": "render"
+        }
+      ],
+      "groups": [
+        {
+          "id": "core",
+          "label": "Root"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "order",
+          "label": "Order JSON"
+        },
+        {
+          "group": "core",
+          "highlight": true,
+          "id": "kit",
+          "label": "cgs::kit"
+        },
+        {
+          "id": "render",
+          "label": "cgsg SVG + PNG"
+        }
+      ],
+      "rights": {
+        "audience": "general",
+        "holder": "House",
+        "license": "CC-BY-4.0",
+        "territories": [
+          "001"
+        ]
+      },
+      "title": "Order flow"
+    }
+  ],
+  "properties": {
+    "alt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "direction": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FlowDirection"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/DiagramEdge"
+      },
+      "type": "array"
+    },
+    "groups": {
+      "items": {
+        "$ref": "#/$defs/DiagramGroup"
+      },
+      "type": "array"
+    },
+    "narrowestWidth": {
+      "format": "uint32",
+      "maximum": 4096,
+      "minimum": 120,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/DiagramNode"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "rights": {
+      "$ref": "#/$defs/BriefRights"
+    },
+    "title": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "nodes",
+    "rights"
+  ],
+  "title": "DiagramBrief",
+  "type": "object"
+}

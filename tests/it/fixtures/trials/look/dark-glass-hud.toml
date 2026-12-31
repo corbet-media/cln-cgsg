@@ -1,0 +1,37 @@
+# Copyright (c) 2026 Imaginative Prompting (MIT).
+contract = 1
+about = "Deep charcoal ground with frosted dark-glass pill surfaces and Okabe-Ito amber/sky-blue accents over full-bleed 3D views."
+state = "draft"
+
+[fields]
+character = ["unobtrusive", "translucent", "tactile", "colourblind-safe"]
+signature = "Dark frosted-glass pills and floating sheets over a #1c1d1f stage using Okabe-Ito amber (#e69f00) and sky-blue (#56b4e9) accents."
+never = ["opaque bright chrome hiding the 3D stage", "blue-red confusion on state chips", "small non-tabular live counters"]
+polarity = "dark"
+ground = "#1c1d1f"
+surface = "#18191b"
+surface-alt = "#14161a"
+ink = "#f4f2ee"
+ink-muted = "#b6b4af"
+accent = "#e69f00"
+accent-ink = "#1c1d1f"
+border = "#3d3e40"
+palette = ["#e69f00", "#56b4e9", "#009e73"]
+info = "#56b4e9"
+success = "#009e73"
+warning = "#e69f00"
+danger = "#d55e00"
+body-face = ["-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Segoe UI", "Roboto", "Helvetica", "Arial", "sans-serif"]
+type-base = 14
+weight-display = 700
+weight-body = 400
+line-height = 1.35
+tracking-display = -0.015
+radius = 18
+border-width = 1
+border-style = "solid"
+pattern = "none"
+elevation = "translucent"
+shadow = "0 8px 24px rgba(0, 0, 0, 0.42)"
+space-base = 4
+space-steps = [1, 2, 3, 4, 5]

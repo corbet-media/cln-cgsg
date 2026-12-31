@@ -1,0 +1,35 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-000000000302",
+  "work": "line-styled-chart",
+  "kind": "graphic.chart",
+  "entries": {
+    "graphic": "clean-report",
+    "look": "studio-paper",
+    "tone": "house-plain"
+  },
+  "brief": {
+    "chart": "bar",
+    "title": "Monthly build duration",
+    "takeaway": "Incremental caching cut median build time below five minutes.",
+    "series": [
+      {
+        "name": "Duration",
+        "highlight": true,
+        "points": [
+          { "x": "Jan", "y": 420 },
+          { "x": "Feb", "y": 310 },
+          { "x": "Mar", "y": 245 }
+        ]
+      }
+    ],
+    "yLabel": "seconds",
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": ["001"],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

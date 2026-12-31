@@ -1,0 +1,160 @@
+{
+  "$defs": {
+    "BriefRights": {
+      "additionalProperties": false,
+      "description": "Rights carried into `CreationInfo.rights`, stated explicitly by whoever orders.",
+      "properties": {
+        "audience": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "holder": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "license": {
+          "description": "An SPDX licence expression.",
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "territories": {
+          "description": "ISO 3166-1 alpha-2 codes, or `001` for the world.",
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "holder",
+        "license",
+        "territories",
+        "audience"
+      ],
+      "type": "object"
+    },
+    "CardNumber": {
+      "additionalProperties": false,
+      "description": "Big KPI number block inside `graphic.card`.",
+      "properties": {
+        "delta": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Brief for `graphic.card`.",
+  "examples": [
+    {
+      "kicker": "BENCHMARK",
+      "number": {
+        "delta": "-19 s",
+        "label": "faster CI",
+        "value": "48%"
+      },
+      "rights": {
+        "audience": "general",
+        "holder": "House",
+        "license": "CC-BY-4.0",
+        "territories": [
+          "001"
+        ]
+      },
+      "source": "Runner logs",
+      "text": "Incremental caching removed duplicate font scans across worker builds.",
+      "title": "Build time cut in half"
+    }
+  ],
+  "properties": {
+    "alt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "kicker": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "narrowestWidth": {
+      "format": "uint32",
+      "maximum": 4096,
+      "minimum": 120,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "number": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CardNumber"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "picture": {
+      "description": "Input role in `order.inputs` supplying an embedded picture.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rights": {
+      "$ref": "#/$defs/BriefRights"
+    },
+    "source": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "text": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "title": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "rights"
+  ],
+  "title": "CardBrief",
+  "type": "object"
+}

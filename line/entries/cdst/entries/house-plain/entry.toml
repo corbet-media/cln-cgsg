@@ -1,0 +1,13 @@
+contract = 1
+about = "Plain British English technical writing tone for line testing."
+state = "draft"
+
+[fields]
+formality = "formal"
+language-tag = "en-GB"
+heading-case = "sentence"
+prefer-words = ["utilize -> use"]
+contractions = "never"
+aside-marks = ["none"]
+exclamation-marks = "never"
+emoji = "never"

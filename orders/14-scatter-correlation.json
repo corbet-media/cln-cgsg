@@ -1,0 +1,63 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-00000000020e",
+  "kind": "graphic.chart",
+  "brief": {
+    "chart": "scatter",
+    "title": "Larger binaries spend longer in linking",
+    "takeaway": "Debug symbols drive link duration above 40 MB",
+    "xLabel": "artifact MB",
+    "yLabel": "link s",
+    "narrowestWidth": 420,
+    "series": [
+      {
+        "name": "Strip off",
+        "highlight": true,
+        "points": [
+          {
+            "x": 12,
+            "y": 1.8
+          },
+          {
+            "x": 28,
+            "y": 3.4
+          },
+          {
+            "x": 45,
+            "y": 5.9
+          },
+          {
+            "x": 64,
+            "y": 8.6
+          }
+        ]
+      },
+      {
+        "name": "Strip on",
+        "points": [
+          {
+            "x": 8,
+            "y": 1.1
+          },
+          {
+            "x": 18,
+            "y": 2.0
+          },
+          {
+            "x": 31,
+            "y": 3.1
+          }
+        ]
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

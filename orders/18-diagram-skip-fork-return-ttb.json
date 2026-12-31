@@ -1,0 +1,82 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-000000000212",
+  "kind": "graphic.diagram",
+  "brief": {
+    "title": "Release gate with fast track",
+    "direction": "top-to-bottom",
+    "nodes": [
+      {
+        "id": "in",
+        "label": "Commit"
+      },
+      {
+        "id": "prep",
+        "label": "Prepare",
+        "highlight": true
+      },
+      {
+        "id": "unit",
+        "label": "Unit suite"
+      },
+      {
+        "id": "integ",
+        "label": "Integ suite"
+      },
+      {
+        "id": "join",
+        "label": "Verdict"
+      },
+      {
+        "id": "pub",
+        "label": "Publish"
+      }
+    ],
+    "edges": [
+      {
+        "from": "in",
+        "to": "prep"
+      },
+      {
+        "from": "prep",
+        "to": "unit"
+      },
+      {
+        "from": "prep",
+        "to": "integ"
+      },
+      {
+        "from": "unit",
+        "to": "join"
+      },
+      {
+        "from": "integ",
+        "to": "join"
+      },
+      {
+        "from": "prep",
+        "to": "join",
+        "label": "fast path"
+      },
+      {
+        "from": "join",
+        "to": "pub",
+        "label": "pass"
+      },
+      {
+        "from": "join",
+        "to": "prep",
+        "label": "retry"
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

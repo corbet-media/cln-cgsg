@@ -1,0 +1,29 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-000000000301",
+  "work": "line-styled-card",
+  "kind": "graphic.card",
+  "entries": {
+    "graphic": "clean-report",
+    "look": "studio-paper",
+    "tone": "house-plain"
+  },
+  "brief": {
+    "kicker": "Release check",
+    "title": "Latency fell across the line",
+    "text": "Local caches cut database reads across the cluster.",
+    "number": {
+      "value": "18 ms",
+      "label": "Median drop",
+      "delta": "down 12%"
+    },
+    "source": "Line telemetry",
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": ["001"],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

@@ -1,0 +1,46 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-000000000214",
+  "kind": "graphic.icon",
+  "brief": {
+    "name": "Timer glyph",
+    "grid": 24,
+    "shapes": [
+      {
+        "type": "arc",
+        "id": "dial",
+        "cx": 12,
+        "cy": 13,
+        "r": 8,
+        "startDeg": 0,
+        "endDeg": 270
+      },
+      {
+        "type": "line",
+        "id": "hand",
+        "x1": 12,
+        "y1": 13,
+        "x2": 12,
+        "y2": 8,
+        "accent": true
+      },
+      {
+        "type": "circle",
+        "id": "hub",
+        "cx": 12,
+        "cy": 13,
+        "r": 1.5,
+        "fill": true
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

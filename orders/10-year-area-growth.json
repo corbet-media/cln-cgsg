@@ -1,0 +1,76 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-00000000020a",
+  "kind": "graphic.chart",
+  "brief": {
+    "chart": "area",
+    "title": "Monthly active builds grew steadily in 2026",
+    "takeaway": "Doubled from 8500 in Jan to 17,400 in Dec",
+    "yLabel": "builds",
+    "series": [
+      {
+        "name": "Active builds",
+        "highlight": true,
+        "points": [
+          {
+            "x": "Jan",
+            "y": 8500
+          },
+          {
+            "x": "Feb",
+            "y": 9100
+          },
+          {
+            "x": "Mar",
+            "y": 9800
+          },
+          {
+            "x": "Apr",
+            "y": 10600
+          },
+          {
+            "x": "May",
+            "y": 11400
+          },
+          {
+            "x": "Jun",
+            "y": 12200
+          },
+          {
+            "x": "Jul",
+            "y": 12900
+          },
+          {
+            "x": "Aug",
+            "y": 13500
+          },
+          {
+            "x": "Sep",
+            "y": 14300
+          },
+          {
+            "x": "Oct",
+            "y": 15200
+          },
+          {
+            "x": "Nov",
+            "y": 16100
+          },
+          {
+            "x": "Dec",
+            "y": 17400
+          }
+        ]
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

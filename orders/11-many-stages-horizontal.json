@@ -1,0 +1,56 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-00000000020b",
+  "kind": "graphic.chart",
+  "brief": {
+    "chart": "bar",
+    "title": "Queue wait time by pipeline stage",
+    "takeaway": "Artifact upload and container build dominate wall time",
+    "yLabel": "seconds",
+    "narrowestWidth": 360,
+    "series": [
+      {
+        "name": "p95 wait",
+        "points": [
+          {
+            "x": "Source Checkout",
+            "y": 4
+          },
+          {
+            "x": "Dependency Resolve",
+            "y": 19
+          },
+          {
+            "x": "Incremental Compile",
+            "y": 28
+          },
+          {
+            "x": "Integration Suite",
+            "y": 41
+          },
+          {
+            "x": "Container Layer Build",
+            "y": 53
+          },
+          {
+            "x": "SBOM Verification",
+            "y": 16
+          },
+          {
+            "x": "Artifact Upload",
+            "y": 64
+          }
+        ]
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

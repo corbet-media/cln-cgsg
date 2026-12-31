@@ -1,0 +1,374 @@
+{
+  "$defs": {
+    "BriefRights": {
+      "additionalProperties": false,
+      "description": "Rights carried into `CreationInfo.rights`, stated explicitly by whoever orders.",
+      "properties": {
+        "audience": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "holder": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "license": {
+          "description": "An SPDX licence expression.",
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "territories": {
+          "description": "ISO 3166-1 alpha-2 codes, or `001` for the world.",
+          "items": {
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "holder",
+        "license",
+        "territories",
+        "audience"
+      ],
+      "type": "object"
+    },
+    "IconShape": {
+      "description": "Simple grid-aligned primitives allowed in `graphic.icon`.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "accent": {
+              "default": false,
+              "type": "boolean"
+            },
+            "id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "const": "line",
+              "type": "string"
+            },
+            "x1": {
+              "format": "double",
+              "type": "number"
+            },
+            "x2": {
+              "format": "double",
+              "type": "number"
+            },
+            "y1": {
+              "format": "double",
+              "type": "number"
+            },
+            "y2": {
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "x1",
+            "y1",
+            "x2",
+            "y2"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "accent": {
+              "default": false,
+              "type": "boolean"
+            },
+            "fill": {
+              "default": false,
+              "type": "boolean"
+            },
+            "height": {
+              "format": "double",
+              "type": "number"
+            },
+            "id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "radius": {
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "type": {
+              "const": "rect",
+              "type": "string"
+            },
+            "width": {
+              "format": "double",
+              "type": "number"
+            },
+            "x": {
+              "format": "double",
+              "type": "number"
+            },
+            "y": {
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "x",
+            "y",
+            "width",
+            "height"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "accent": {
+              "default": false,
+              "type": "boolean"
+            },
+            "cx": {
+              "format": "double",
+              "type": "number"
+            },
+            "cy": {
+              "format": "double",
+              "type": "number"
+            },
+            "fill": {
+              "default": false,
+              "type": "boolean"
+            },
+            "id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "r": {
+              "format": "double",
+              "type": "number"
+            },
+            "type": {
+              "const": "circle",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "cx",
+            "cy",
+            "r"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "accent": {
+              "default": false,
+              "type": "boolean"
+            },
+            "closed": {
+              "default": true,
+              "type": "boolean"
+            },
+            "fill": {
+              "default": false,
+              "type": "boolean"
+            },
+            "id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "points": {
+              "items": {
+                "items": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": {
+              "const": "polygon",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "points"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "accent": {
+              "default": false,
+              "type": "boolean"
+            },
+            "cx": {
+              "format": "double",
+              "type": "number"
+            },
+            "cy": {
+              "format": "double",
+              "type": "number"
+            },
+            "endDeg": {
+              "format": "double",
+              "type": "number"
+            },
+            "id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "r": {
+              "format": "double",
+              "type": "number"
+            },
+            "startDeg": {
+              "format": "double",
+              "type": "number"
+            },
+            "type": {
+              "const": "arc",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "cx",
+            "cy",
+            "r",
+            "startDeg",
+            "endDeg"
+          ],
+          "type": "object"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Brief for `graphic.icon`.",
+  "examples": [
+    {
+      "grid": 24,
+      "name": "Check badge",
+      "rights": {
+        "audience": "general",
+        "holder": "House",
+        "license": "CC-BY-4.0",
+        "territories": [
+          "001"
+        ]
+      },
+      "shapes": [
+        {
+          "cx": 12,
+          "cy": 12,
+          "id": "ring",
+          "r": 9,
+          "type": "circle"
+        },
+        {
+          "accent": true,
+          "closed": false,
+          "id": "tick",
+          "points": [
+            [
+              8,
+              12
+            ],
+            [
+              11,
+              15
+            ],
+            [
+              16,
+              9
+            ]
+          ],
+          "type": "polygon"
+        }
+      ]
+    }
+  ],
+  "properties": {
+    "alt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "grid": {
+      "format": "uint32",
+      "maximum": 256,
+      "minimum": 8,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "name": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+    },
+    "narrowestWidth": {
+      "format": "uint32",
+      "maximum": 4096,
+      "minimum": 120,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "rights": {
+      "$ref": "#/$defs/BriefRights"
+    },
+    "shapes": {
+      "items": {
+        "$ref": "#/$defs/IconShape"
+      },
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "required": [
+    "name",
+    "shapes",
+    "rights"
+  ],
+  "title": "IconBrief",
+  "type": "object"
+}

@@ -1,0 +1,39 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-000000000211",
+  "kind": "graphic.chart",
+  "brief": {
+    "chart": "bar",
+    "title": "Net delta dipped once before rebounding",
+    "takeaway": "Q3 turned positive after two corrective releases",
+    "yLabel": "net items",
+    "series": [
+      {
+        "name": "delta",
+        "points": [
+          {
+            "x": "Q1",
+            "y": 14
+          },
+          {
+            "x": "Q2",
+            "y": -9
+          },
+          {
+            "x": "Q3",
+            "y": 26
+          }
+        ]
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

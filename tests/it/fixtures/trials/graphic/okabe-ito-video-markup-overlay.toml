@@ -1,0 +1,26 @@
+# Copyright (c) 2026 Imaginative Prompting (MIT).
+contract = 1
+about = "Transparent vector picture-markup overlay using six high-visibility Okabe-Ito swatches, rounded strokes, and 0-1000 normalized frame coordinates."
+state = "draft"
+
+[fields]
+character = ["precise", "high-visibility", "colourblind-safe", "vector"]
+signature = "Transparent vector frame annotation over video or stills using six Okabe-Ito highlighter swatches and rounded 4-unit strokes in 0-1000 frame space."
+never = ["opaque-canvas-background", "unsmoothed-jagged-strokes", "low-contrast-pastel-annotation-hues"]
+geometry = "organic"
+projection = "flat"
+paint = "outline"
+stroke-width = 4
+colour-strategy = "multi-series"
+canvas-ground = "transparent"
+mark-contrast-min = 3.0
+label-placement = "direct"
+label-backing = "none"
+title-align = "none"
+source-line = "omitted"
+line-cap = "round"
+line-join = "round"
+dash-style = "solid"
+canvas-width = 1000
+aspect = "16:9"
+padding = 0

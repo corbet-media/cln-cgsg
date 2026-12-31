@@ -1,0 +1,91 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-000000000205",
+  "kind": "graphic.chart",
+  "brief": {
+    "chart": "line",
+    "title": "Deck ovens bake more than the stone oven",
+    "takeaway": "The stone oven stayed at or below 19 of 50",
+    "yLabel": "loaves of 50",
+    "series": [
+      {
+        "name": "Stone",
+        "highlight": true,
+        "points": [
+          {
+            "x": "Week 1",
+            "y": 18.75
+          },
+          {
+            "x": "Week 2",
+            "y": 18
+          },
+          {
+            "x": "Week 3",
+            "y": 14
+          }
+        ]
+      },
+      {
+        "name": "Deck 1",
+        "points": [
+          {
+            "x": "Week 1",
+            "y": 31
+          },
+          {
+            "x": "Week 2",
+            "y": 40
+          },
+          {
+            "x": "Week 3",
+            "y": 34
+          }
+        ]
+      },
+      {
+        "name": "Deck 2",
+        "points": [
+          {
+            "x": "Week 1",
+            "y": 38
+          },
+          {
+            "x": "Week 2",
+            "y": 38
+          },
+          {
+            "x": "Week 3",
+            "y": 41
+          }
+        ]
+      },
+      {
+        "name": "Deck 3",
+        "points": [
+          {
+            "x": "Week 1",
+            "y": 29
+          },
+          {
+            "x": "Week 2",
+            "y": 41
+          },
+          {
+            "x": "Week 3",
+            "y": 25
+          }
+        ]
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

@@ -1,0 +1,25 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-000000000202",
+  "kind": "graphic.card",
+  "brief": {
+    "title": "Build time cut in half",
+    "kicker": "BENCHMARK",
+    "number": {
+      "value": "48%",
+      "label": "faster CI",
+      "delta": "-19 s"
+    },
+    "text": "Incremental caching removed duplicate font scans across worker builds.",
+    "source": "Runner logs",
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

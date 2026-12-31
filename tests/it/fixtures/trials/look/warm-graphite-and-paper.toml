@@ -1,0 +1,42 @@
+# Copyright (c) 2026 Imaginative Prompting, NeedWright LLC (MIT).
+contract = 1
+about = "High-contrast warm charcoal dark look on pure black canvas with flat tonal surfaces, 4.6:1 muted ink, and 20 colourblind-safe accents."
+state = "draft"
+
+[fields]
+character = ["crisp", "tactile", "restrained", "warm-neutral"]
+signature = "Pure black canvas (#000000) with warm graphite surface steps (#151513, #1b1a18), Instrument Sans tabular numbers, and Bricolage Grotesque display headings."
+never = ["nested filled cards", "bordered control boxes on rest state", "monospace digits in UI counters", "drop shadows on resting cards", "opacity-dimmed readable text"]
+polarity = "dark"
+ground = "#000000"
+surface = "#151513"
+surface-alt = "#1b1a18"
+ink = "#f1efea"
+ink-muted = "#8a877f"
+accent = "#f7f6f2"
+accent-ink = "#0b0b0a"
+border = "#2a2824"
+palette = ["#3b8eff", "#f5b82e", "#d977ad", "#85d6ff", "#36d4a5", "#6bd1a9", "#3fd0d0", "#a7db69", "#f7da45", "#ff8438", "#ff9661", "#d4a168", "#ff6699", "#ec70d8", "#a88cff", "#8f9ef0", "#9fb8c4", "#b2acc0", "#8f8b84", "#e6e3dc"]
+info = "#7ab8ff"
+success = "#52e3a4"
+warning = "#ffc934"
+danger = "#ff9592"
+contrast-min = 4.6
+display-face = ["Bricolage Grotesque", "Instrument Sans", "ui-sans-serif", "sans-serif"]
+body-face = ["Instrument Sans", "ui-sans-serif", "-apple-system", "Segoe UI", "Roboto", "sans-serif"]
+mono-face = ["Geist Mono", "ui-monospace", "SF Mono", "Menlo", "monospace"]
+type-base = 16
+type-ratio = 1.25
+weight-display = 500
+weight-body = 400
+line-height = 1.5
+line-height-display = 1.14
+tracking-display = -0.025
+radius = 16
+border-width = 1
+border-style = "solid"
+pattern = "none"
+elevation = "tonal"
+shadow = "0 16px 40px -12px rgba(0, 0, 0, 0.72), 0 2px 8px rgba(0, 0, 0, 0.4)"
+space-base = 4
+space-steps = [1, 2, 3, 4, 5, 6, 8, 12, 16]

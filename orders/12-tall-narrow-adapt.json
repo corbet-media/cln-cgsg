@@ -1,0 +1,60 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-00000000020c",
+  "kind": "graphic.diagram",
+  "brief": {
+    "title": "Nightly verification steps",
+    "direction": "left-to-right",
+    "narrowestWidth": 360,
+    "nodes": [
+      {
+        "id": "fetch",
+        "label": "Fetch pinned sources"
+      },
+      {
+        "id": "build",
+        "label": "Compile release binary"
+      },
+      {
+        "id": "lint",
+        "label": "Clippy & format"
+      },
+      {
+        "id": "test",
+        "label": "Run full suite",
+        "highlight": true
+      },
+      {
+        "id": "sign",
+        "label": "Sign provenance"
+      }
+    ],
+    "edges": [
+      {
+        "from": "fetch",
+        "to": "build"
+      },
+      {
+        "from": "build",
+        "to": "lint"
+      },
+      {
+        "from": "lint",
+        "to": "test"
+      },
+      {
+        "from": "test",
+        "to": "sign"
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

@@ -1,0 +1,44 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-000000000201",
+  "kind": "graphic.chart",
+  "brief": {
+    "chart": "bar",
+    "title": "Ten ovens outbaked a hundred",
+    "takeaway": "1,241 loaves against 1103 with a fraction of the flour",
+    "source": "Bakery log 2026",
+    "yLabel": "loaves baked",
+    "highlightX": [
+      "10 ovens"
+    ],
+    "series": [
+      {
+        "name": "loaves",
+        "points": [
+          {
+            "x": "1 oven",
+            "y": 108
+          },
+          {
+            "x": "10 ovens",
+            "y": 1241,
+            "label": "1,241"
+          },
+          {
+            "x": "100 ovens",
+            "y": 1103
+          }
+        ]
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

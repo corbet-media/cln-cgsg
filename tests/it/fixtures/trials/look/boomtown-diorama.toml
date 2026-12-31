@@ -1,0 +1,27 @@
+# Copyright (c) 2026 Imaginative Prompting (MIT).
+contract = 1
+about = "Sunlit warm boom-side Western diorama look: reds, oranges, golds, hot pink, crisp ink lines, and wood-type display."
+state = "draft"
+
+[fields]
+character = ["bright", "warm", "flat-shaded", "crisp"]
+signature = "High bright sun casting hard-edged shadows over red, orange, gold, and hot-pink surfaces with solid ink outlines and Western wood type."
+never = ["soft-gradient-shading", "emissive-non-lights", "red-green-only-distinction"]
+polarity = "light"
+ground = "#f5d49a"
+surface = "#fae3ba"
+surface-alt = "#fff0d4"
+ink = "#1a1412"
+ink-muted = "#593d2b"
+accent = "#b82854"
+accent-ink = "#ffffff"
+border = "#1a1412"
+palette = ["#d62828", "#f77f00", "#fcbf49", "#e63975"]
+display-face = ["Alfa Slab One", "Rye"]
+body-face = ["Roboto Condensed"]
+mono-face = ["Courier Prime"]
+radius = 0
+border-width = 2
+border-style = "solid"
+pattern = "none"
+elevation = "hard-shadow"

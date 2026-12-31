@@ -1,0 +1,44 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-000000000215",
+  "kind": "graphic.chart",
+  "brief": {
+    "chart": "scatter",
+    "title": "Drift stays tight below threshold",
+    "takeaway": "Sub-thousandth variance holds up to 500 cycles",
+    "xLabel": "cycles",
+    "yLabel": "drift mm",
+    "series": [
+      {
+        "name": "Measured",
+        "highlight": true,
+        "points": [
+          {
+            "x": 100,
+            "y": 0.002,
+            "label": "0.002"
+          },
+          {
+            "x": 300,
+            "y": 0.005,
+            "label": "0.005"
+          },
+          {
+            "x": 500,
+            "y": 0.008,
+            "label": "0.008"
+          }
+        ]
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

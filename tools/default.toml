@@ -1,0 +1,21 @@
+contract = 1
+
+[kind."graphic.chart"]
+tool = "own"
+reason = "Deterministic Rust SVG renderer + cgs-convert PNG with full mark and style fidelity"
+
+[kind."graphic.diagram"]
+tool = "own"
+reason = "Deterministic orthogonal/curved Rust layout engine with collision-free routing and marks"
+
+[kind."graphic.icon"]
+tool = "own"
+reason = "Deterministic Rust grid primitive renderer supporting crisp geometry and contrast checks"
+
+[kind."graphic.card"]
+tool = "own"
+reason = "Deterministic Rust typographic card layout with embedded image and delta badges"
+
+[kind."graphic.markup"]
+tool = "own"
+reason = "Deterministic Rust normalized-coordinate annotation overlay over input pictures"

@@ -1,0 +1,129 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-000000000208",
+  "kind": "graphic.chart",
+  "brief": {
+    "chart": "area",
+    "title": "Archive volume grew sixfold across the year",
+    "takeaway": "Video captures passed still images in August",
+    "yLabel": "GB",
+    "series": [
+      {
+        "name": "Captures",
+        "highlight": true,
+        "points": [
+          {
+            "x": "Jan",
+            "y": 20
+          },
+          {
+            "x": "Feb",
+            "y": 40
+          },
+          {
+            "x": "Mar",
+            "y": 65
+          },
+          {
+            "x": "Apr",
+            "y": 95
+          },
+          {
+            "x": "May",
+            "y": 145
+          },
+          {
+            "x": "Jun",
+            "y": 215
+          },
+          {
+            "x": "Jul",
+            "y": 300
+          },
+          {
+            "x": "Aug",
+            "y": 420
+          },
+          {
+            "x": "Sep",
+            "y": 560
+          },
+          {
+            "x": "Oct",
+            "y": 740
+          },
+          {
+            "x": "Nov",
+            "y": 900
+          },
+          {
+            "x": "Dec",
+            "y": 1100
+          }
+        ]
+      },
+      {
+        "name": "Stills",
+        "points": [
+          {
+            "x": "Jan",
+            "y": 180
+          },
+          {
+            "x": "Feb",
+            "y": 205
+          },
+          {
+            "x": "Mar",
+            "y": 230
+          },
+          {
+            "x": "Apr",
+            "y": 260
+          },
+          {
+            "x": "May",
+            "y": 290
+          },
+          {
+            "x": "Jun",
+            "y": 320
+          },
+          {
+            "x": "Jul",
+            "y": 350
+          },
+          {
+            "x": "Aug",
+            "y": 380
+          },
+          {
+            "x": "Sep",
+            "y": 400
+          },
+          {
+            "x": "Oct",
+            "y": 425
+          },
+          {
+            "x": "Nov",
+            "y": 450
+          },
+          {
+            "x": "Dec",
+            "y": 480
+          }
+        ]
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

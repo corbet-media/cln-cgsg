@@ -1,0 +1,21 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-00000000020d",
+  "kind": "graphic.card",
+  "brief": {
+    "title": "Schema stays frozen once published",
+    "kicker": "CONTRACT",
+    "text": "Orders validate every field upfront and refuse unknown keys with concrete replacements before rendering starts.",
+    "source": "Design note 04",
+    "narrowestWidth": 360,
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

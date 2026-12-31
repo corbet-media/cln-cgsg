@@ -1,0 +1,50 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-000000000206",
+  "kind": "graphic.chart",
+  "brief": {
+    "chart": "bar",
+    "title": "Most time goes into reviewing",
+    "takeaway": "Review takes three times as long as writing",
+    "yLabel": "hours a week",
+    "highlightX": [
+      "Reviewing the results"
+    ],
+    "series": [
+      {
+        "name": "hours",
+        "points": [
+          {
+            "x": "Writing the order",
+            "y": 3.5
+          },
+          {
+            "x": "Waiting for the first version",
+            "y": 6
+          },
+          {
+            "x": "Reviewing the results",
+            "y": 11
+          },
+          {
+            "x": "Asking for changes",
+            "y": 4
+          },
+          {
+            "x": "Publishing on every channel",
+            "y": 2.5
+          }
+        ]
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

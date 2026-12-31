@@ -1,0 +1,58 @@
+{
+  "contract": 1,
+  "order": "0194e162-0000-7000-8000-00000000020f",
+  "kind": "graphic.chart",
+  "brief": {
+    "chart": "bar",
+    "title": "Monthly incidents peaked in spring",
+    "takeaway": "Full month labels stay chronological from January to August",
+    "series": [
+      {
+        "name": "incidents",
+        "points": [
+          {
+            "x": "January",
+            "y": 12
+          },
+          {
+            "x": "February",
+            "y": 18
+          },
+          {
+            "x": "March",
+            "y": 42
+          },
+          {
+            "x": "April",
+            "y": 24
+          },
+          {
+            "x": "May",
+            "y": 16
+          },
+          {
+            "x": "June",
+            "y": 11
+          },
+          {
+            "x": "July",
+            "y": 9
+          },
+          {
+            "x": "August",
+            "y": 10
+          }
+        ]
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": [
+        "001"
+      ],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}
