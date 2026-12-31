@@ -174,6 +174,11 @@ impl Graphics {
         }
         let (tone, tone_used, tone_nf) =
             ResolvedStyle::resolve_tone_entry(entries, make.order.language.as_deref(), &uses);
+        style.take_language(make.order.language.as_deref(), &tone);
+        // Only a chart writes numbers of its own.
+        if make.order.kind == KIND_CHART {
+            adjustments.extend(style.numbers().1);
+        }
         style.not_followed.extend(tone_nf);
         if !tone_used.is_empty() {
             style.used_fields.insert("tone".to_owned(), tone_used);
@@ -497,11 +502,7 @@ impl Graphics {
         let marks = res.marks;
         adjustments.extend(logo_below_min(&style, &marks));
 
-        let made_language = make.order.language.clone().or_else(|| {
-            tone.language_tag
-                .as_ref()
-                .and_then(|s| s.as_value().cloned())
-        });
+        let made_language = style.language.clone();
         let alt_lang = made_language.clone().unwrap_or_else(|| "und".to_owned());
         let mut made = Made {
             outputs: vec![

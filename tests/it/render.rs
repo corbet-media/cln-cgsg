@@ -7132,3 +7132,40 @@ fn a_drawing_carries_the_faces_its_design_names_and_a_usual_one_none() {
         svg.len()
     );
 }
+
+#[test]
+fn a_german_chart_writes_its_numbers_the_german_way() {
+    let world = World::new("german-numbers");
+    let door: Value = serde_json::from_str(include_str!("fixtures/door.json")).unwrap();
+    let mut order = make_order(
+        "graphic.chart",
+        json!({
+            "chart": "bar",
+            "title": "Impulse je Standort",
+            "takeaway": "Zuerich zaehlt die meisten Impulse",
+            "yLabel": "Impulse",
+            "series": [{
+                "name": "Impulse",
+                "points": [
+                    { "x": "Zuerich", "y": 12500 },
+                    { "x": "Basel", "y": 1241.5 },
+                    { "x": "Bern", "y": 8000, "label": "8000" }
+                ]
+            }],
+            "rights": rights()
+        }),
+    );
+    order.language = Some("de".to_owned());
+    let outcome = kit::run(&Graphics, &order, &world.env(&order, &StaticDoor(door))).unwrap();
+    assert_eq!(outcome.state, OrderState::Made, "{:?}", outcome.reasons);
+    let files = read_outputs(
+        &world.store,
+        outcome.creations[0].creation,
+        outcome.creations[0].version,
+    );
+    let svg = std::str::from_utf8(&files["svg"]).unwrap();
+    // One value reaches 10,000, so every number from 1,000 up is grouped.
+    for written in [">12.500<", ">1.241,5<", ">8.000<"] {
+        assert!(svg.contains(written), "{written} missing in {svg}");
+    }
+}

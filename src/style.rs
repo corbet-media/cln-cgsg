@@ -6,12 +6,13 @@
 
 use std::collections::BTreeMap;
 
-use cgs::descriptions::{EntryView, MadeNotFollowed, Uses};
+use cgs::descriptions::{EntryView, FieldAdjustment, MadeNotFollowed, Uses};
 use cgs::door::Usual;
 use cgs::noun::PersonNote;
 use cgs::{Refusal, Result};
 use cgs_colour::{Rgba, contrast};
 pub use cgs_design::min_cvd_oklab;
+use cgs_design::number::{Compact, Form, Habit, Numbers};
 use cgs_design::{
     APART, DesignReader, MarkRules, Palette, PaletteOptions, Spacing, SurfaceStyle, Typography,
     told_apart,
@@ -355,6 +356,10 @@ pub struct ResolvedStyle {
     /// Set by the generator where the design holds a logo file for a card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub logo: Option<CardLogo>,
+    /// The language numbers are written in: the order's, else the tone's; `None` is English. In
+    /// the plan, so that the tool writes them as the generator reads them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
     // Look tokens (cdsl)
     pub polarity: Polarity,
     #[serde(with = "rgba_serde")]
@@ -670,6 +675,7 @@ impl ResolvedStyle {
             brand_name,
             mark_rules,
             logo: None,
+            language: None,
             polarity: match colours.polarity {
                 cgs_design::Polarity::Dark => Polarity::Dark,
                 _ => Polarity::Light,
@@ -965,6 +971,12 @@ impl ResolvedStyle {
         if self.connector_routing == ConnectorRouting::Curved {
             self.connector_routing = ConnectorRouting::Orthogonal;
         }
+    }
+
+    /// Takes the language the graphic is written in: the order's, else the tone's.
+    pub fn take_language(&mut self, order_language: Option<&str>, tone: &Tone) {
+        let said = tone.language_tag.as_ref().and_then(|s| s.as_value());
+        self.language = order_language.map(str::to_owned).or_else(|| said.cloned());
     }
 
     /// Resolves followed `cdst` (`tone`) fields via `cgs-tone`, forwarding overridden
@@ -1288,50 +1300,62 @@ impl ResolvedStyle {
         (colours, adjustments, distinct)
     }
 
-    pub fn format_number(&self, val: f64) -> String {
+    /// The writer of this graphic's numbers, and what to tell where its language cannot be
+    /// written as the design asks.
+    pub fn numbers(&self) -> (Numbers, Option<FieldAdjustment>) {
+        let form = match self.number_format {
+            NumberFormat::Grouped | NumberFormat::GroupedFrom10k => Form::Grouped,
+            NumberFormat::CompactSi => Form::CompactSi,
+            NumberFormat::Plain => Form::Plain,
+            NumberFormat::Scientific => Form::Scientific,
+        };
+        self.numbers_in(form)
+    }
+
+    fn numbers_in(&self, form: Form) -> (Numbers, Option<FieldAdjustment>) {
+        let group_from = match self.number_format {
+            // Where no description says "grouped", a year on an axis stays 2026.
+            NumberFormat::GroupedFrom10k => 5,
+            _ => 4,
+        };
+        let habit = Habit {
+            group_from,
+            // Up to 9999 a chart writes the digits.
+            compact: Compact {
+                from: 5,
+                ..Habit::USUAL.compact
+            },
+            ..Habit::USUAL
+        };
+        Numbers::new(form, habit, self.language.as_deref())
+    }
+
+    /// A computed value as the graphic writes it: the one place a float becomes decimal text.
+    pub fn written(&self, val: f64) -> String {
         if !val.is_finite() {
             return String::new();
         }
-        let abs = val.abs();
-        match self.number_format {
-            NumberFormat::GroupedFrom10k => {
-                if abs >= 10_000.0 {
-                    group_thousands(val)
-                } else {
-                    plain_num(val)
-                }
-            }
-            NumberFormat::CompactSi => {
-                if abs >= 1_000_000_000.0 {
-                    trim_decimal(val / 1_000_000_000.0, "B")
-                } else if abs >= 1_000_000.0 {
-                    trim_decimal(val / 1_000_000.0, "M")
-                } else if abs >= 10_000.0 {
-                    trim_decimal(val / 1_000.0, "k")
-                } else {
-                    plain_num(val)
-                }
-            }
-            NumberFormat::Grouped => group_thousands(val),
-            NumberFormat::Plain => plain_num(val),
-            NumberFormat::Scientific => format!("{val:.2e}"),
+        let (mut numbers, _) = self.numbers();
+        let size = val.abs();
+        let shortens = numbers.form() == Form::CompactSi && size >= 1e4;
+        // Too small or too large to be read digit by digit.
+        if size != 0.0 && !(1e-5..1e15).contains(&size) && !shortens {
+            numbers = self.numbers_in(Form::Scientific).0;
         }
+        // A power of ten and a shortened number reckon with the value as it is.
+        let decimal = if shortens || numbers.form() == Form::Scientific {
+            val.to_string()
+        } else {
+            six_places(val)
+        };
+        numbers.write(&decimal).unwrap_or(decimal)
     }
 }
 
-fn trim_decimal(v: f64, suffix: &str) -> String {
-    let s = format!("{v:.1}");
-    let s = s.strip_suffix(".0").unwrap_or(&s);
-    format!("{s}{suffix}")
-}
-
-fn plain_num(v: f64) -> String {
+/// Decimal text with six decimals at the most, so that a sum does not show its binary tail.
+fn six_places(v: f64) -> String {
     if v == 0.0 {
         return "0".to_owned();
-    }
-    let abs = v.abs();
-    if !(1e-5..1e15).contains(&abs) {
-        return format!("{v:.2e}");
     }
     if (v - v.round()).abs() < 1e-9 {
         let s = format!("{:.0}", v.round());
@@ -1343,35 +1367,6 @@ fn plain_num(v: f64) -> String {
         "0".to_owned()
     } else {
         trimmed.to_owned()
-    }
-}
-
-pub fn group_integer_digits(whole: &str) -> String {
-    let mut grouped = String::new();
-    for (idx, ch) in whole.chars().rev().enumerate() {
-        if idx > 0 && idx.is_multiple_of(3) {
-            grouped.push(',');
-        }
-        grouped.push(ch);
-    }
-    grouped.chars().rev().collect()
-}
-
-fn group_thousands(v: f64) -> String {
-    let s = plain_num(v);
-    let (sign, rest) = if let Some(r) = s.strip_prefix('-') {
-        ("-", r)
-    } else {
-        ("", s.as_str())
-    };
-    let (whole, frac) = match rest.split_once('.') {
-        Some((w, f)) => (w, Some(f)),
-        None => (rest, None),
-    };
-    let whole_out = group_integer_digits(whole);
-    match frac {
-        Some(f) => format!("{sign}{whole_out}.{f}"),
-        None => format!("{sign}{whole_out}"),
     }
 }
 

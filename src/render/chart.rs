@@ -4,6 +4,7 @@ use std::fmt::Write as _;
 
 use cgs::{Refusal, Result};
 use cgs_colour::{Rgba, ensure_contrast};
+use cgs_design::number::Form;
 use serde_json::{Map, json};
 
 use crate::brief::{BarOrientation, ChartBrief, ChartKind, ChartX};
@@ -319,7 +320,7 @@ fn render_inner(
     let style = &resolved_style_buf;
 
     let tick_sz = style.small_size().max(10.5);
-    let y_tick_labels: Vec<String> = y_ticks.iter().map(|&v| style.format_number(v)).collect();
+    let y_tick_labels: Vec<String> = y_ticks.iter().map(|&v| style.written(v)).collect();
     let max_y_tick_w = y_tick_labels
         .iter()
         .map(|l| {
@@ -439,7 +440,7 @@ fn render_inner(
             .map(|p| {
                 let lbl = match &p.x {
                     ChartX::Label(l) => l.clone(),
-                    ChartX::Number(n) => style.format_number(*n),
+                    ChartX::Number(n) => style.written(*n),
                 };
                 fonts
                     .measure(&lbl, &probe.body_family, sz, x_lbl_snap_w, 0.0)
@@ -452,7 +453,7 @@ fn render_inner(
         for p in &s.points {
             let lbl = match &p.x {
                 ChartX::Label(l) => l.clone(),
-                ChartX::Number(n) => style.format_number(*n),
+                ChartX::Number(n) => style.written(*n),
             };
             if !raw_cat_names.contains(&lbl) {
                 raw_cat_names.push(lbl);
@@ -554,7 +555,7 @@ fn render_inner(
             for p in brief.series.iter().flat_map(|s| s.points.iter()) {
                 let lbl = match &p.x {
                     ChartX::Label(l) => l.clone(),
-                    ChartX::Number(n) => style.format_number(*n),
+                    ChartX::Number(n) => style.written(*n),
                 };
                 let (lines, w) = measure_wrapped_x(&lbl, target_wrap, x_tick_sz);
                 max_cat_lines = max_cat_lines.max(lines.len());
@@ -830,7 +831,7 @@ fn render_inner(
             _ => {
                 let lbl = match x {
                     ChartX::Label(l) => l.clone(),
-                    ChartX::Number(n) => style.format_number(*n),
+                    ChartX::Number(n) => style.written(*n),
                 };
                 let idx = categories.iter().position(|c| c == &lbl).unwrap_or(0);
                 x_cat_center(idx)
@@ -1024,7 +1025,7 @@ fn render_inner(
             .map(|&v| {
                 (
                     snap_geom(plot.x + x_pad + (v - x_lo) / (x_hi - x_lo) * x_draw_w, geom),
-                    style.format_number(v),
+                    style.written(v),
                 )
             })
             .collect()
@@ -1208,7 +1209,7 @@ fn render_inner(
                 for (pi, p) in ser.points.iter().enumerate() {
                     let cat = match &p.x {
                         ChartX::Label(l) => l.clone(),
-                        ChartX::Number(n) => style.format_number(*n),
+                        ChartX::Number(n) => style.written(*n),
                     };
                     let ci = categories.iter().position(|c| c == &cat).unwrap_or(0);
                     let group_start = plot.x + ci as f64 * cat_slot + 0.5 * outer_gap;
@@ -1316,7 +1317,7 @@ fn render_inner(
                         seen_bar_marks.insert(indexed.clone());
                         indexed
                     };
-                    b.add_mark(bar_mark_id, bar_rect, Some(style.format_number(p.y)));
+                    b.add_mark(bar_mark_id, bar_rect, Some(style.written(p.y)));
 
                     if matches!(
                         style.label_placement,
@@ -1491,9 +1492,7 @@ fn render_inner(
                     b.add_mark(
                         format!("point.{}.{}", ser.name, pi),
                         Rect::new(px - 4.0, py - 4.0, 8.0, 8.0),
-                        formatted_lbl
-                            .clone()
-                            .or_else(|| Some(style.format_number(p.y))),
+                        formatted_lbl.clone().or_else(|| Some(style.written(p.y))),
                     );
                     if let Some(plbl) = formatted_lbl.as_deref()
                         && style.label_placement != LabelPlacement::None
@@ -1670,9 +1669,7 @@ fn render_inner(
                     b.add_mark(
                         format!("point.{}.{}", ser.name, pi),
                         Rect::new(px - 5.0, py - 5.0, 10.0, 10.0),
-                        formatted_lbl
-                            .clone()
-                            .or_else(|| Some(style.format_number(p.y))),
+                        formatted_lbl.clone().or_else(|| Some(style.written(p.y))),
                     );
                     if let Some(plbl) = formatted_lbl.as_deref()
                         && style.label_placement != LabelPlacement::None
@@ -2222,65 +2219,54 @@ fn horizontal_legend_rows(
 }
 
 fn format_point_label(raw: Option<&str>, y: f64, style: &ResolvedStyle) -> String {
-    match raw.map(str::trim).filter(|s| !s.is_empty()) {
-        Some(s) => {
-            let ungrouped = s.replace(',', "");
-            if !ungrouped.is_empty()
-                && ungrouped
-                    .bytes()
-                    .all(|b| b.is_ascii_digit() || matches!(b, b'.' | b'-' | b'+'))
-                && let Ok(parsed) = ungrouped.parse::<f64>()
-                && parsed.is_finite()
-            {
-                if let Some((raw_whole, frac)) = ungrouped.split_once('.')
-                    && !frac.is_empty()
-                    && parsed.abs() < 1e15
-                    && matches!(
-                        style.number_format,
-                        crate::style::NumberFormat::Plain
-                            | crate::style::NumberFormat::Grouped
-                            | crate::style::NumberFormat::GroupedFrom10k
-                    )
-                {
-                    let (sign, mag_whole) = if let Some(rest) = raw_whole.strip_prefix('-') {
-                        ("-", rest)
-                    } else if let Some(rest) = raw_whole.strip_prefix('+') {
-                        ("", rest)
-                    } else {
-                        ("", raw_whole)
-                    };
-                    let norm_whole = mag_whole.trim_start_matches('0');
-                    let whole = if norm_whole.is_empty() {
-                        "0"
-                    } else {
-                        norm_whole
-                    };
-                    let trimmed_frac = frac.trim_end_matches('0');
-                    if whole == "0" && trimmed_frac.is_empty() {
-                        return "0".to_owned();
-                    }
-                    let use_group = match style.number_format {
-                        crate::style::NumberFormat::Grouped => true,
-                        crate::style::NumberFormat::GroupedFrom10k => parsed.abs() >= 10_000.0,
-                        _ => false,
-                    };
-                    let whole_out = if use_group {
-                        crate::style::group_integer_digits(whole)
-                    } else {
-                        whole.to_owned()
-                    };
-                    return if trimmed_frac.is_empty() {
-                        format!("{sign}{whole_out}")
-                    } else {
-                        format!("{sign}{whole_out}.{trimmed_frac}")
-                    };
-                }
-                return style.format_number(parsed);
+    let Some(s) = raw.map(str::trim).filter(|s| !s.is_empty()) else {
+        return style.written(y);
+    };
+    // A label that is a number is written by the graphic's language; any other stays.
+    let (numbers, _) = style.numbers();
+    let ungrouped = numbers.ungrouped(s);
+    if !ungrouped.is_empty()
+        && ungrouped
+            .bytes()
+            .all(|b| b.is_ascii_digit() || matches!(b, b'.' | b'-' | b'+'))
+        && let Ok(parsed) = ungrouped.parse::<f64>()
+        && parsed.is_finite()
+    {
+        // The orderer's own decimals are kept, not only the six of a computed value.
+        if let Some((raw_whole, frac)) = ungrouped.split_once('.')
+            && !frac.is_empty()
+            && parsed.abs() < 1e15
+            && matches!(numbers.form(), Form::Plain | Form::Grouped)
+        {
+            let (sign, mag_whole) = if let Some(rest) = raw_whole.strip_prefix('-') {
+                ("-", rest)
+            } else if let Some(rest) = raw_whole.strip_prefix('+') {
+                ("", rest)
+            } else {
+                ("", raw_whole)
+            };
+            let norm_whole = mag_whole.trim_start_matches('0');
+            let whole = if norm_whole.is_empty() {
+                "0"
+            } else {
+                norm_whole
+            };
+            let trimmed_frac = frac.trim_end_matches('0');
+            if whole == "0" && trimmed_frac.is_empty() {
+                return "0".to_owned();
             }
-            s.to_owned()
+            let tidy = if trimmed_frac.is_empty() {
+                format!("{sign}{whole}")
+            } else {
+                format!("{sign}{whole}.{trimmed_frac}")
+            };
+            if let Some(written) = numbers.write(&tidy) {
+                return written;
+            }
         }
-        None => style.format_number(y),
+        return style.written(parsed);
     }
+    s.to_owned()
 }
 
 fn has_meaningful_order(cats: &[String]) -> bool {
@@ -2412,7 +2398,7 @@ fn render_horizontal_bar_chart(
         for p in &ser.points {
             let lbl = match &p.x {
                 ChartX::Label(l) => l.clone(),
-                ChartX::Number(n) => style.format_number(*n),
+                ChartX::Number(n) => style.written(*n),
             };
             if let Some(slot) = raw_cats.iter_mut().find(|(_, c, _)| c == &lbl) {
                 slot.2 = slot.2.max(p.y);
@@ -2928,7 +2914,7 @@ fn render_horizontal_bar_chart(
         for (pi, p) in ser.points.iter().enumerate() {
             let cat = match &p.x {
                 ChartX::Label(l) => l.clone(),
-                ChartX::Number(n) => style.format_number(*n),
+                ChartX::Number(n) => style.written(*n),
             };
             let ci = categories.iter().position(|c| c == &cat).unwrap_or(0);
             let group_top = cat_cy(ci) - 0.5 * bars_band_h;
@@ -3030,7 +3016,7 @@ fn render_horizontal_bar_chart(
                 seen_bar_marks.insert(indexed.clone());
                 indexed
             };
-            b.add_mark(bar_mark_id, bar_rect, Some(style.format_number(p.y)));
+            b.add_mark(bar_mark_id, bar_rect, Some(style.written(p.y)));
 
             if show_bar_labels {
                 let lbl_txt = format_point_label(p.label.as_deref(), p.y, style);
@@ -3102,7 +3088,7 @@ fn render_horizontal_bar_chart(
     for (ai, ann) in brief.annotations.iter().enumerate() {
         let cat_lbl = match &ann.x {
             ChartX::Label(l) => l.clone(),
-            ChartX::Number(n) => style.format_number(*n),
+            ChartX::Number(n) => style.written(*n),
         };
         let ay = categories
             .iter()

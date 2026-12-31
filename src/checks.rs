@@ -8,6 +8,7 @@ use cgs::noun::CdsqAnswer;
 use cgs::reason::{Cause, ReasonCode};
 use cgs_colour::{CvdKind, Rgba, contrast, oklab_distance};
 use cgs_design::LeftOut;
+use cgs_design::number::Numbers;
 use resvg::tiny_skia::{IntSize, Pixmap, PixmapPaint, PremultipliedColorU8, Transform};
 use usvg::roxmltree::Document;
 use usvg::{Node, Tree};
@@ -223,14 +224,21 @@ fn parse_svg(svg_bytes: &[u8], make: &Asked<'_>) -> Result<Tree, String> {
 
 fn resolved_style(make: &Asked<'_>) -> ResolvedStyle {
     let (kind, rough) = (&make.order.kind, make.order.rough);
-    ResolvedStyle::resolve(
+    let mut style = ResolvedStyle::resolve(
         kind,
         rough,
         &make.entries,
         make.person_words,
         make.design.usual(),
     )
-    .unwrap_or_else(|_| ResolvedStyle::neutral(kind, rough))
+    .unwrap_or_else(|_| ResolvedStyle::neutral(kind, rough));
+    // A check reads numbers back as the graphic writes them.
+    if let Ok(uses) = cgs::descriptions::Uses::from_toml(crate::generator::USES_TOML) {
+        let language = make.order.language.as_deref();
+        let (tone, _, _) = ResolvedStyle::resolve_tone_entry(&make.entries, language, &uses);
+        style.take_language(language, &tone);
+    }
+    style
 }
 
 fn check_format(made: &Made, make: &Asked<'_>) -> Finding {
@@ -976,6 +984,7 @@ fn extract_svg_series_colours(
 ) -> Vec<SeriesPaintInfo> {
     let mut out = Vec::new();
     let pat_swatches = parse_svg_pattern_swatches(doc);
+    let numbers = style.numbers().0;
     let collect_group_paint = |g: &usvg::Group, doc_ref: Option<&Document<'_>>| {
         let mut colours: Vec<Rgba> = Vec::new();
         let mut push_col = |c: Rgba| {
@@ -1170,7 +1179,7 @@ fn extract_svg_series_colours(
                     if let Node::Text(t) = ch {
                         let txt: String = t.chunks().iter().map(|c| c.text()).collect();
                         let trimmed = txt.trim();
-                        !trimmed.is_empty() && parse_compact_number(trimmed).is_none()
+                        !trimmed.is_empty() && parse_compact_number(trimmed, &numbers).is_none()
                     } else {
                         false
                     }
@@ -1191,21 +1200,19 @@ fn extract_svg_series_colours(
     out
 }
 
-fn parse_compact_number(raw: &str) -> Option<f64> {
-    let s = raw.trim().replace(',', "");
-    if s.is_empty() {
-        return None;
-    }
+/// The value of a number as the graphic writes it, shortened or not.
+fn parse_compact_number(raw: &str, numbers: &Numbers) -> Option<f64> {
+    let s = raw.trim();
     if let Some(v) = s.strip_suffix('k').or_else(|| s.strip_suffix('K')) {
-        return v.parse::<f64>().ok().map(|n| n * 1_000.0);
+        return numbers.read(v).map(|n| n * 1_000.0);
     }
     if let Some(v) = s.strip_suffix('M') {
-        return v.parse::<f64>().ok().map(|n| n * 1_000_000.0);
+        return numbers.read(v).map(|n| n * 1_000_000.0);
     }
     if let Some(v) = s.strip_suffix('B') {
-        return v.parse::<f64>().ok().map(|n| n * 1_000_000_000.0);
+        return numbers.read(v).map(|n| n * 1_000_000_000.0);
     }
-    s.parse::<f64>().ok()
+    numbers.read(s)
 }
 
 fn check_zero_baseline(made: &Made, make: &Asked<'_>) -> Finding {
@@ -1227,13 +1234,14 @@ fn check_zero_baseline(made: &Made, make: &Asked<'_>) -> Finding {
     else {
         return Finding::unproven("SVG lacks mark-plot axis ticks");
     };
+    let numbers = resolved_style(make).numbers().0;
     let mut y_vals = Vec::new();
     for t in plot
         .descendants()
         .filter(|n| n.has_tag_name("text") && n.attribute("data-value-tick") == Some("1"))
     {
         let text: String = t.children().filter_map(|c| c.text()).collect();
-        if let Some(v) = parse_compact_number(&text) {
+        if let Some(v) = parse_compact_number(&text, &numbers) {
             y_vals.push(v);
         }
     }
@@ -1243,7 +1251,7 @@ fn check_zero_baseline(made: &Made, make: &Asked<'_>) -> Finding {
             .filter(|n| n.has_tag_name("text") && n.attribute("text-anchor") == Some("end"))
         {
             let text: String = t.children().filter_map(|c| c.text()).collect();
-            if let Some(v) = parse_compact_number(&text) {
+            if let Some(v) = parse_compact_number(&text, &numbers) {
                 y_vals.push(v);
             }
         }
