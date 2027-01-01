@@ -157,13 +157,23 @@ fn value_has_room(
     Ok(free)
 }
 
-/// The gap around the bars of one category, the gap between them, and the width of one bar.
-fn bar_widths(cat_slot: f64, n_series: usize, element_gap: f64) -> (f64, f64, f64) {
-    let outer_gap = (cat_slot * 0.24).max(element_gap.min(cat_slot * 0.4));
+/// The gap around the bars of one category, the gap between them, and the width of one bar, in a
+/// plot `plot_w` wide. No bar is wider than one of three that share the plot: a single one would
+/// fill it like a wall, and two would read as areas.
+fn bar_widths(plot_w: f64, n_cats: usize, n_series: usize, element_gap: f64) -> (f64, f64, f64) {
+    let gap_in = |slot: f64| (slot * 0.24).max(element_gap.min(slot * 0.4));
+    let cat_slot = plot_w / n_cats as f64;
+    let outer_gap = gap_in(cat_slot);
     let inner_gap = if n_series > 1 { 3.0 } else { 0.0 };
-    let bar_w =
-        ((cat_slot - outer_gap - inner_gap * (n_series - 1) as f64) / n_series as f64).max(4.0);
-    (outer_gap, inner_gap, bar_w)
+    let inner_gaps = inner_gap * (n_series - 1) as f64;
+    let bar_w = ((cat_slot - outer_gap - inner_gaps) / n_series as f64).max(4.0);
+    let third = plot_w / 3.0;
+    let widest = third - gap_in(third);
+    if bar_w <= widest {
+        return (outer_gap, inner_gap, bar_w);
+    }
+    let bars = widest * n_series as f64 + inner_gaps;
+    (cat_slot - bars, inner_gap, widest)
 }
 
 fn chart_min_font(style: &ResolvedStyle) -> f64 {
@@ -525,11 +535,13 @@ fn render_inner(
             Some(BarOrientation::Horizontal) => true,
             Some(BarOrientation::Vertical) => false,
             None | Some(BarOrientation::Auto) => {
-                let slot = (canvas_w - est_non_plot_w).max(120.0) / n_cat_est as f64;
+                let plot_w = (canvas_w - est_non_plot_w).max(120.0);
                 n_cat_est > 1
-                    && (max_cat_w + 10.0 > slot
+                    && (max_cat_w + 10.0 > plot_w / n_cat_est as f64
                         || (bare_axis
-                            && !values_fit_beside_each_other(brief, style, fonts, &probe, slot)))
+                            && !values_fit_beside_each_other(
+                                brief, style, fonts, &probe, plot_w, n_cat_est,
+                            )))
             }
         }
     } else {
@@ -1238,7 +1250,8 @@ fn render_inner(
             let n_cats = categories.len().max(1);
             let n_series = brief.series.len().max(1);
             let cat_slot = plot.w / n_cats as f64;
-            let (outer_gap, inner_gap, bar_w) = bar_widths(cat_slot, n_series, style.element_gap);
+            let (outer_gap, inner_gap, bar_w) =
+                bar_widths(plot.w, n_cats, n_series, style.element_gap);
             let rx = style.radius.min(bar_w * 0.4);
 
             let mut seen_bar_marks = std::collections::BTreeSet::new();
@@ -2279,17 +2292,17 @@ fn horizontal_legend_rows(
     rows
 }
 
-/// Whether the values above upright bars fit beside each other, `slot` being the width that one
-/// category has.
+/// Whether the values above upright bars fit beside each other, in a plot `plot_w` wide.
 fn values_fit_beside_each_other(
     brief: &ChartBrief,
     style: &ResolvedStyle,
     fonts: &FontSet,
     probe: &SvgBuilder<'_>,
-    slot: f64,
+    plot_w: f64,
+    n_cats: usize,
 ) -> bool {
     let n_series = brief.series.len().max(1);
-    let (outer_gap, inner_gap, bar_w) = bar_widths(slot, n_series, style.element_gap);
+    let (outer_gap, inner_gap, bar_w) = bar_widths(plot_w, n_cats, n_series, style.element_gap);
     // One series: from bar to bar is a whole category. Several: the next bar stands right beside.
     let apart = bar_w + if n_series > 1 { inner_gap } else { outer_gap };
     brief.series.iter().flat_map(|s| &s.points).all(|p| {

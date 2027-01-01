@@ -353,3 +353,35 @@ fn a_missing_value_is_refused_where_it_cannot_be_shown() {
     let nothing = json!([{ "name": "takings", "points": [{ "x": "January", "y": null }] }]);
     assert!(reason("bar", nothing).contains("every value is missing"));
 }
+
+#[test]
+fn no_bar_is_wider_than_one_of_three() {
+    let series = |cats: &[&str], name: &str| {
+        let points: Vec<Value> = cats.iter().map(|x| json!({ "x": x, "y": 40 })).collect();
+        json!({ "name": name, "points": points })
+    };
+    let cats = ["Kitchen", "Garden", "Cellar"];
+    let bars = |name: &str, all: Value| draw(name, None, all, &[]).unwrap().bars;
+    let three = bars("three", json!([series(&cats, "hours")]));
+    for (name, all, count) in [
+        ("one", json!([series(&cats[..1], "hours")]), 1),
+        ("two", json!([series(&cats[..2], "hours")]), 2),
+        (
+            "one-twice",
+            json!([series(&cats[..1], "2025"), series(&cats[..1], "2026")]),
+            2,
+        ),
+    ] {
+        let few = bars(name, all);
+        assert_eq!(few.len(), count, "{name}");
+        for bar in &few {
+            assert!((bar[2] - three[0][2]).abs() <= 1, "{name}: {bar:?}");
+        }
+        // They stand around the same middle as the three.
+        let middle = |bars: &[Vec<i64>]| {
+            let last = bars.last().unwrap();
+            (bars[0][0] + last[0] + last[2]) / 2
+        };
+        assert!((middle(&few) - middle(&three)).abs() <= 2, "{name}");
+    }
+}
