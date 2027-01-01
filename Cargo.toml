@@ -26,15 +26,15 @@ deliver = ["cgs/deliver"]
 
 [dependencies]
 # Root media kit, nouns, store, door, CLI.
-cgs = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "68d3fa9ef18038823211a36d7bafb6e86b9c6286", default-features = false, features = ["convert", "cut"] }
+cgs = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "83d1d0189a358e49174325757d648e01953a2f73", default-features = false, features = ["convert", "cut"] }
 # Reads cds descriptions for every kitchen: colours that fit each other, type, spacing, and what was not followed.
-cgs-design = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "68d3fa9ef18038823211a36d7bafb6e86b9c6286" }
+cgs-design = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "83d1d0189a358e49174325757d648e01953a2f73" }
 # Root colour math (sRGB/RGBA, WCAG 2 contrast, CVD, OKLab).
-cgs-colour = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "68d3fa9ef18038823211a36d7bafb6e86b9c6286" }
+cgs-colour = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "83d1d0189a358e49174325757d648e01953a2f73" }
 # Root SVG-to-PNG converter and image header reader.
-cgs-convert = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "68d3fa9ef18038823211a36d7bafb6e86b9c6286" }
+cgs-convert = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "83d1d0189a358e49174325757d648e01953a2f73" }
 # Shared cdst tone reader and cdsq tone code checks.
-cgs-tone = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "68d3fa9ef18038823211a36d7bafb6e86b9c6286" }
+cgs-tone = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "83d1d0189a358e49174325757d648e01953a2f73" }
 # Same SVG/font/raster stack already in the root's lockfile: used for real-font text measurement and rendered pixel contrast checks.
 resvg = { version = "=0.51.0", default-features = false, features = ["text", "raster-images"] }
 usvg = { version = "=0.51.0", default-features = false, features = ["fontdb"] }
@@ -47,10 +47,10 @@ serde_json = "1.0.154"
 
 [build-dependencies]
 # Stamps the commit into the binary so recipes pin the exact code that made them.
-cgs = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "68d3fa9ef18038823211a36d7bafb6e86b9c6286", default-features = false }
+cgs = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "83d1d0189a358e49174325757d648e01953a2f73", default-features = false }
 
 [dev-dependencies]
-cgs-testfonts = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "68d3fa9ef18038823211a36d7bafb6e86b9c6286" }
+cgs-testfonts = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "83d1d0189a358e49174325757d648e01953a2f73" }
 jsonschema = { version = "0.68", default-features = false }
 toml = "1"
 
